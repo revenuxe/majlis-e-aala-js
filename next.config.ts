@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   async redirects() {
-    return [{ source: "/travel", destination: "/", permanent: true }];
+    return [{ source: "/catering", destination: "/", permanent: true }];
   },
   images: { remotePatterns: [{ protocol: "https", hostname: "**" }] },
   env: {

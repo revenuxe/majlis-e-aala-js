@@ -6,10 +6,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Tours & Travels | Majlis E Aala",
+    default: "Halal Catering in Bangalore | Majlis E Aala",
     template: "%s | Majlis E Aala",
   },
-  description: "Explore journeys, holidays and catering services with Majlis E Aala.",
+  description: "Halal catering for weddings, Nikah, Walima, Aqiqah and events in Bengaluru.",
   icons: { icon: "/favicon.ico", shortcut: "/favicon.ico" },
   openGraph: { type: "website", siteName: "Majlis E Aala", locale: "en_IN" },
   twitter: { card: "summary_large_image" },

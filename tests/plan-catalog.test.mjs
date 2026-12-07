@@ -69,6 +69,8 @@ function setup() {
       throw new Error(`Unexpected import: ${name}`);
     },
     window: {
+      addEventListener() {},
+      removeEventListener() {},
       localStorage: { getItem: () => null, setItem() {} },
       setTimeout: () => 0,
       clearTimeout() {},

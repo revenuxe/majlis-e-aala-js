@@ -18,7 +18,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePlan } from "@/lib/plan-store";
 import { Button, SectionHeader } from "@/components/ui-kit";
 import { BookingTracking } from "@/components/BookingTracking";
-import { TravelBookingHistory } from "@/components/TravelBookingHistory";
 
 const rows = [
   { icon: User, label: "Personal Details", section: "personal" },
@@ -318,7 +317,6 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {user && <TravelBookingHistory key={user.id} userId={user.id} />}
       <section className="mt-8 divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card">
         {rows.map(({ icon: Icon, label, section }) => (
           <Link

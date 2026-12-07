@@ -3,13 +3,6 @@ import { siteUrl } from "@/lib/site-url";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
-    "/catering",
-    "/travel/packages",
-    "/travel/contact",
-    "/travel/packages/umrah",
-    "/travel/packages/hajj",
-    "/travel/packages/international",
-    "/travel/packages/domestic",
     "/nikah",
     "/walima",
     "/aqiqah",

@@ -1,6 +1,5 @@
 "use client";
 import { ServiceOverview } from "@/components/admin/ServiceOverview";
-import { TravelListingsPanel } from "@/components/admin/TravelListings";
 import { AdminWorkspaceProvider, useAdminState } from "@/components/admin/AdminWorkspace";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase custom tables are migrated ahead of generated types. */
 import { useRouter } from "next/navigation";
@@ -15,10 +14,8 @@ import {
   LogOut,
   Package as PackageIcon,
   Pencil,
-  Plane,
   Plus,
   Trash2,
-  UtensilsCrossed,
   Users,
   Wallet,
   X,
@@ -73,9 +70,9 @@ const routeMetadata = {
 };
 
 type MainTab = "dashboard" | "orders" | "listings" | "homepage";
-type ListingService = "catering" | "travels";
+
 type ListTab = "packages" | "event-categories" | "categories" | "menu" | "add-ons";
-type HomepageTab = "catering" | "travels";
+type HomepageTab = "catering";
 type AddOnRow = {
   id: string;
   name: string;
@@ -97,24 +94,8 @@ export default function AdminDashboard({ userId }: { userId: string }) {
 function AdminWorkspace() {
   const navigate = useRouter();
   const [ready, setReady] = useState(false);
-  const [overviewService, setOverviewService] = useAdminState<"catering" | "travel">(
-    "AdminWorkspace:overviewService:travel-default",
-    "travel",
-  );
   const [tab, setTab] = useAdminState<MainTab>("AdminWorkspace:tab", "dashboard");
-  const [listingService, setListingService] = useAdminState<ListingService>(
-    "AdminWorkspace:listingService:travel-default",
-    "travels",
-  );
-  const [orderService, setOrderService] = useAdminState<"catering" | "travel">(
-    "AdminWorkspace:orderService:travel-default",
-    "travel",
-  );
   const [listTab, setListTab] = useAdminState<ListTab>("AdminWorkspace:listTab", "packages");
-  const [homepageTab, setHomepageTab] = useAdminState<HomepageTab>(
-    "AdminWorkspace:homepageTab:travel-default",
-    "travels",
-  );
 
   const [packages, setPackages] = useState<PackageRow[]>([]);
   const [sections, setSections] = useState<SectionRow[]>([]);
@@ -125,7 +106,6 @@ function AdminWorkspace() {
   const [addOns, setAddOns] = useState<AddOnRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroCarouselRow[]>([]);
-  const [travelHeroSlides, setTravelHeroSlides] = useState<HeroCarouselRow[]>([]);
   const [heroLoadErrors, setHeroLoadErrors] = useState<Partial<Record<HomepageTab, string>>>({});
   const [loading, setLoading] = useState(true);
 
@@ -134,7 +114,6 @@ function AdminWorkspace() {
     try {
       if (tab === "dashboard") return;
       if (tab === "orders") {
-        if (orderService === "travel") return;
         const [p, o] = await Promise.all([
           supabase.from("packages").select("id, name"),
           supabase.from("orders").select("*").order("created_at", { ascending: false }),
@@ -144,31 +123,19 @@ function AdminWorkspace() {
         return;
       }
       if (tab === "homepage") {
-        const [catering, travels] = await Promise.all([
-          (supabase as any)
-            .from("hero_carousels")
-            .select("*")
-            .order("sort_order")
-            .order("created_at"),
-          supabase
-            .from("travel_hero_carousels")
-            .select("*")
-            .order("sort_order")
-            .order("created_at"),
-        ]);
+        const catering = await supabase
+          .from("hero_carousels")
+          .select("*")
+          .order("sort_order")
+          .order("created_at");
         setHeroSlides((catering.data ?? []) as HeroCarouselRow[]);
-        setTravelHeroSlides(travels.data ?? []);
-        setHeroLoadErrors({
-          ...(catering.error
+        setHeroLoadErrors(
+          catering.error
             ? { catering: "We couldn't load the catering carousel. Please retry." }
-            : {}),
-          ...(travels.error
-            ? { travels: "We couldn't load the travel carousel. Please retry." }
-            : {}),
-        });
+            : {},
+        );
         return;
       }
-      if (listingService === "travels") return;
       if (listTab === "packages") {
         const [p, s, si, ec, pec] = await Promise.all([
           supabase.from("packages").select("*").order("price_per_mann").order("name"),
@@ -233,7 +200,7 @@ function AdminWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, [listTab, listingService, orderService, tab]);
+  }, [listTab, tab]);
 
   useEffect(() => {
     // The server route already verifies the session and admin role before this
@@ -313,126 +280,30 @@ function AdminWorkspace() {
           <section className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-2xl font-semibold">Overview</h1>
-              <div role="group" aria-label="Overview service" className="flex gap-2">
-                {(["catering", "travel"] as const).map((service) => (
-                  <button
-                    type="button"
-                    key={service}
-                    aria-pressed={overviewService === service}
-                    onClick={() => setOverviewService(service)}
-                    className={cx(
-                      "min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold",
-                      overviewService === service
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card",
-                    )}
-                  >
-                    {service === "catering" ? "Catering" : "Travel"}
-                  </button>
-                ))}
-              </div>
             </div>
             <ServiceOverview
-              key={overviewService}
-              service={overviewService}
+              service="catering"
               onViewAll={() => {
-                setOrderService(overviewService);
                 setTab("orders");
               }}
             />
           </section>
         ) : tab === "orders" ? (
           <section className="space-y-5">
-            <div role="group" aria-label="Order service" className="flex gap-2">
-              {(["catering", "travel"] as const).map((service) => (
-                <button
-                  key={service}
-                  aria-pressed={orderService === service}
-                  onClick={() => setOrderService(service)}
-                  className={cx(
-                    "press min-h-11 rounded-full border px-5 text-sm font-semibold",
-                    orderService === service
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground",
-                  )}
-                >
-                  {service === "catering" ? "Catering" : "Travel"}
-                </button>
-              ))}
-            </div>
-            {orderService === "catering" ? (
-              <OrdersPanel orders={orders} packages={packages} onChanged={load} />
-            ) : (
-              <>
-                <div>
-                  <h1 className="text-2xl font-semibold">Travel bookings</h1>
-                </div>
-                <TravelListingsPanel mode="orders" />
-              </>
-            )}
+            <OrdersPanel orders={orders} packages={packages} onChanged={load} />
           </section>
         ) : tab === "homepage" ? (
           <section className="space-y-5">
-            <div role="tablist" aria-label="Homepage service" className="flex gap-2">
-              {(
-                [
-                  ["catering", "Catering"],
-                  ["travels", "Travels"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  id={`homepage-tab-${key}`}
-                  role="tab"
-                  aria-selected={homepageTab === key}
-                  aria-controls="homepage-carousel-panel"
-                  tabIndex={homepageTab === key ? 0 : -1}
-                  onClick={() => setHomepageTab(key)}
-                  onKeyDown={(event) => {
-                    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-                      event.preventDefault();
-                      const next =
-                        event.key === "Home"
-                          ? "catering"
-                          : event.key === "End"
-                            ? "travels"
-                            : key === "catering"
-                              ? "travels"
-                              : "catering";
-                      setHomepageTab(next);
-                      document.getElementById(`homepage-tab-${next}`)?.focus();
-                    }
-                  }}
-                  className={cx(
-                    "press min-h-11 rounded-full border px-5 text-[14px] font-semibold",
-                    homepageTab === key
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div
-              role="tabpanel"
-              id="homepage-carousel-panel"
-              aria-labelledby={`homepage-tab-${homepageTab}`}
-            >
-              {heroLoadErrors[homepageTab] ? (
+            <div>
+              {heroLoadErrors.catering ? (
                 <div role="alert" className="rounded-[20px] border border-border bg-card p-6">
-                  <p>{heroLoadErrors[homepageTab]}</p>
+                  <p>{heroLoadErrors.catering}</p>
                   <Button className="mt-4" onClick={() => void load()}>
                     Retry
                   </Button>
                 </div>
               ) : (
-                <HomepagePanel
-                  key={homepageTab}
-                  service={homepageTab}
-                  slides={homepageTab === "catering" ? heroSlides : travelHeroSlides}
-                  onChanged={load}
-                />
+                <HomepagePanel service="catering" slides={heroSlides} onChanged={load} />
               )}
             </div>
           </section>
@@ -440,89 +311,60 @@ function AdminWorkspace() {
           <section className="space-y-5">
             <h1 className="sr-only">Listings</h1>
 
-            {/* ── Service switcher: Catering / Travels ── */}
-            <div className="flex gap-2">
-              {(
-                [
-                  ["catering", "Catering", <UtensilsCrossed key="cat" className="h-4 w-4" />],
-                  ["travels", "Travels", <Plane key="trv" className="h-4 w-4" />],
-                ] as const
-              ).map(([key, label, icon]) => (
-                <button
-                  key={key}
-                  onClick={() => setListingService(key)}
-                  aria-pressed={listingService === key}
-                  className={cx(
-                    "press inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-[14px] font-semibold transition-colors",
-                    listingService === key
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:bg-surface",
-                  )}
-                >
-                  {icon}
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {listingService === "catering" ? (
-              <div className="space-y-5">
-                {/* ── Catering sub-tabs ── */}
-                <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                  {(
-                    [
-                      ["packages", "Packages"],
-                      ["event-categories", "Event categories"],
-                      ["categories", "Menu categories"],
-                      ["menu", "Menu Items"],
-                      ["add-ons", "Add-ons"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      onClick={() => setListTab(key)}
-                      className={cx(
-                        "press shrink-0 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-colors",
-                        listTab === key
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card text-muted-foreground",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {listTab === "packages" && (
-                  <PackagesPanel
-                    packages={packages}
-                    sections={sections}
-                    sectionItems={sectionItems}
-                    eventCategories={eventCategories}
-                    onChanged={load}
-                  />
-                )}
-                {listTab === "categories" && (
-                  <CategoriesPanel categories={categories} onChanged={load} />
-                )}
-                {listTab === "event-categories" && (
-                  <EventCategoriesPanel categories={eventCategories} onChanged={load} />
-                )}
-                {listTab === "menu" && (
-                  <MenuPanel items={menuItems} categories={categories} onChanged={load} />
-                )}
-                {listTab === "add-ons" && (
-                  <AddOnsPanel
-                    addOns={addOns}
-                    eventCategories={eventCategories}
-                    packages={packages}
-                    onChanged={load}
-                  />
-                )}
+            <div className="space-y-5">
+              {/* ── Catering sub-tabs ── */}
+              <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                {(
+                  [
+                    ["packages", "Packages"],
+                    ["event-categories", "Event categories"],
+                    ["categories", "Menu categories"],
+                    ["menu", "Menu Items"],
+                    ["add-ons", "Add-ons"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setListTab(key)}
+                    className={cx(
+                      "press shrink-0 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-colors",
+                      listTab === key
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-muted-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            ) : (
-              <TravelListingsPanel />
-            )}
+
+              {listTab === "packages" && (
+                <PackagesPanel
+                  packages={packages}
+                  sections={sections}
+                  sectionItems={sectionItems}
+                  eventCategories={eventCategories}
+                  onChanged={load}
+                />
+              )}
+              {listTab === "categories" && (
+                <CategoriesPanel categories={categories} onChanged={load} />
+              )}
+              {listTab === "event-categories" && (
+                <EventCategoriesPanel categories={eventCategories} onChanged={load} />
+              )}
+              {listTab === "menu" && (
+                <MenuPanel items={menuItems} categories={categories} onChanged={load} />
+              )}
+              {listTab === "add-ons" && (
+                <AddOnsPanel
+                  addOns={addOns}
+                  eventCategories={eventCategories}
+                  packages={packages}
+                  onChanged={load}
+                />
+              )}
+            </div>
           </section>
         )}
       </main>
@@ -750,8 +592,8 @@ function HomepagePanel({
   onChanged: () => Promise<void>;
   service: HomepageTab;
 }) {
-  const table = service === "travels" ? "travel_hero_carousels" : "hero_carousels";
-  const serviceLabel = service === "travels" ? "Travels" : "Catering";
+  const table = "hero_carousels";
+  const serviceLabel = "Catering";
   const [open, setOpen] = useAdminState(`hero:${service}:open`, false);
   const [editing, setEditing] = useAdminState<HeroCarouselRow | null>(
     `hero:${service}:editing`,
@@ -852,7 +694,7 @@ function HomepagePanel({
         </Button>
       </div>
       <a
-        href={service === "travels" ? "/" : "/catering"}
+        href={"/"}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-11 items-center text-[13px] font-semibold underline"
@@ -929,20 +771,14 @@ function HomepagePanel({
             <TextInput
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={
-                service === "travels"
-                  ? "Sacred journeys. Thoughtfully planned."
-                  : "A Feast Worth Remembering."
-              }
+              placeholder={"A Feast Worth Remembering."}
             />
           </Field>
           <Field label="Eyebrow">
             <TextInput
               value={eyebrow}
               onChange={(e) => setEyebrow(e.target.value)}
-              placeholder={
-                service === "travels" ? "Majlise Aala Tours & Travels" : "Majlise Aala Catering"
-              }
+              placeholder={"Majlise Aala Catering"}
             />
           </Field>
           <Field label="Desktop image (recommended 1920 × 900)">

@@ -174,9 +174,9 @@ export default function MyMenu() {
       </div>
 
       <div className="mt-6 grid gap-3">
-        <Link href="/plan?step=3">
+        <Link href="/plan?step=6">
           <Button size="lg" full>
-            Continue to Event Details
+            Continue to Booking
           </Button>
         </Link>
         <a

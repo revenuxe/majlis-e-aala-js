@@ -56,7 +56,7 @@ export default function OrdersPage() {
       ) as CustomerOrder[];
       setOrders(rows);
       const params = new URLSearchParams(location.search);
-      const desired = params.get("service") === "travel" ? null : params.get("reference");
+      const desired = params.get("reference");
       setSelectedReference(
         (current) =>
           rows.find((row) => row.booking_reference === (current || desired))?.booking_reference ||

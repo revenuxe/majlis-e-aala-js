@@ -1,3 +1,5 @@
+> Historical audit from October 2026. Superseded on 7 December 2026: catering is now the homepage at `/`, `/catering` redirects to `/`, and the travel feature has been removed.
+
 # SEO and booking audit — 6 October 2026
 
 The production build, TypeScript and ESLint checks passed. Checks ran against a local `next start` server; no customer bookings were created.

@@ -1,17 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Heart, Search } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandLogo, BrandMark } from "./Brand";
 import { Button, cx } from "./ui-kit";
 import { SearchOverlay } from "./SearchOverlay";
 
 const navLinks = [
-  { label: "Home", to: "/catering" },
+  { label: "Home", to: "/" },
   { label: "Packages", to: "/packages" },
   { label: "Catering", to: "/plan" },
-  { label: "Tours & Travels", to: "/" },
   { label: "About", to: "/about" },
 ] as const;
 
@@ -38,18 +37,17 @@ export function SiteHeader() {
       >
         {/* Mobile */}
         <div className="mx-auto grid h-16 max-w-[1280px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 lg:hidden">
-          <Link href="/catering" className="press">
+          <Link href="/" className="press">
             <BrandMark size={54} />
           </Link>
-          <button className="press min-w-0 text-left">
+          <div className="min-w-0 text-left">
             <span className="block text-[11px] uppercase tracking-[0.14em] text-muted-text">
               Catering in
             </span>
             <span className="flex items-center gap-1 text-[14px] font-semibold">
               <span className="truncate">Bengaluru</span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             </span>
-          </button>
+          </div>
           <div className="flex items-center gap-1">
             <button
               aria-label="Search"
@@ -70,7 +68,7 @@ export function SiteHeader() {
 
         {/* Desktop */}
         <div className="mx-auto hidden h-[84px] max-w-[1280px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-8 px-8 lg:grid">
-          <Link href="/catering" className="press">
+          <Link href="/" className="press">
             <BrandLogo className="h-12" />
           </Link>
           <nav className="flex min-w-0 items-center justify-center gap-8">

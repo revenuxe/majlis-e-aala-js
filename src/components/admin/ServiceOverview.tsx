@@ -29,7 +29,7 @@ export function ServiceOverview({
   service,
   onViewAll,
 }: {
-  service: "catering" | "travel";
+  service: "catering";
   onViewAll: () => void;
 }) {
   const [data, setData] = useState<Overview | null>(null);
@@ -40,56 +40,32 @@ export function ServiceOverview({
     setData(null);
     setError(false);
     async function load() {
-      const travel = service === "travel";
       // Fetch every page: overview totals must not stop at the latest 50 requests
       // or Supabase's default row limit. Only summary fields are requested.
       const enquiries: Enquiry[] = [];
       for (let offset = 0; ; offset += 500) {
-        const result = travel
-          ? await supabase
-              .from("travel_booking_requests")
-              .select(
-                "id,booking_reference,customer_name,status,adults,children,estimated_adult_total,quoted_total,package_snapshot,category",
-              )
-              .order("created_at", { ascending: false })
-              .order("id")
-              .range(offset, offset + 499)
-          : await supabase
-              .from("orders")
-              .select("id,booking_reference,customer_name,status,guests,estimated_total,occasion")
-              .order("created_at", { ascending: false })
-              .order("id")
-              .range(offset, offset + 499);
+        const result = await supabase
+          .from("orders")
+          .select("id,booking_reference,customer_name,status,guests,estimated_total,occasion")
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(offset, offset + 499);
         if (!active) return;
         if (result.error) throw result.error;
         const rows = result.data ?? [];
         for (const row of rows) {
-          if ("adults" in row) {
-            const snapshot = row.package_snapshot as { name?: string } | null;
-            enquiries.push({
-              ...row,
-              people: row.adults + row.children,
-              value: row.quoted_total ?? row.estimated_adult_total,
-              description: snapshot?.name || `Custom ${row.category} journey`,
-            });
-          } else {
-            enquiries.push({
-              ...row,
-              people: row.guests || 0,
-              value: row.estimated_total,
-              description: row.occasion || "Event",
-            });
-          }
+          enquiries.push({
+            ...row,
+            people: row.guests || 0,
+            value: row.estimated_total,
+            description: row.occasion || "Event",
+          });
         }
         if (rows.length < 500) break;
       }
       const [packages, secondary] = await Promise.all([
-        supabase
-          .from(travel ? "travel_packages" : "packages")
-          .select("id", { count: "exact", head: true }),
-        supabase
-          .from(travel ? "travel_departures" : "menu_items")
-          .select("id", { count: "exact", head: true }),
+        supabase.from("packages").select("id", { count: "exact", head: true }),
+        supabase.from("menu_items").select("id", { count: "exact", head: true }),
       ]);
       if (packages.error || secondary.error) throw packages.error || secondary.error;
       if (active)
@@ -135,15 +111,11 @@ export function ServiceOverview({
         <StatCard
           label="Open pipeline"
           value={inr(pipeline)}
-          sub={
-            service === "travel"
-              ? "Quotes or adult estimates · open requests"
-              : "Estimated value · open enquiries"
-          }
+          sub="Estimated value � open enquiries"
           icon={<Wallet className="h-4 w-4" />}
         />
         <StatCard
-          label={service === "travel" ? "Travellers" : "Guests"}
+          label={"Guests"}
           value={String(data.enquiries.reduce((sum, item) => sum + item.people, 0))}
           sub="Across all enquiries"
           icon={<Users className="h-4 w-4" />}
@@ -151,7 +123,7 @@ export function ServiceOverview({
         <StatCard
           label="Listings"
           value={`${data.packages} / ${data.secondary}`}
-          sub={service === "travel" ? "Packages / departures" : "Packages / dishes"}
+          sub={"Packages / dishes"}
           icon={<Package className="h-4 w-4" />}
         />
       </div>
@@ -178,7 +150,7 @@ export function ServiceOverview({
                   {item.booking_reference} · {item.description}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {item.people} {service === "travel" ? "travellers" : "guests"}
+                  {item.people} {"guests"}
                 </p>
               </div>
               <span className="rounded-full bg-champagne px-3 py-1 text-xs font-semibold">

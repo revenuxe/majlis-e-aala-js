@@ -35,7 +35,7 @@ const [home, catering, sitemap, robots] = await Promise.all([
   page("/robots.txt"),
 ]);
 const root = metadata(home);
-assert.equal(root.title, "Umrah, Hajj & Holiday Travel | Majlis E Aala");
+assert.equal(root.title, "Halal Catering in Bangalore | Majlis E Aala");
 assert.equal(root.canonical.length, 1);
 const canonical = new URL(root.canonical[0].href);
 assert.equal(canonical.pathname, "/");
@@ -45,43 +45,26 @@ assert.equal(new URL(root.tags.find((a) => a.property === "og:url")?.content).hr
 assert(root.tags.find((a) => a.name === "twitter:image"));
 assert(!root.tags.some((a) => a.name === "robots" && a.content.includes("noindex")));
 assert.equal([...home.matchAll(/<h1\b/g)].length, 1);
-assert(!home.includes("Loading featured journeys"));
-assert(home.includes("Umrah journeys, Hajj preparation"));
+
+assert(home.includes("PLAN CATERING"));
 const graph = root.schemas.flatMap((schema) => schema["@graph"] || [schema]);
-assert(graph.some((node) => node["@type"] === "TravelAgency"));
-assert(!graph.some((node) => node["@type"] === "CateringBusiness"));
-for (const category of ["umrah", "hajj", "international", "domestic"]) {
-  const path = `/travel/packages/${category}`;
-  assert(home.includes(`href="${path}"`), "Crawlable category link " + category);
-  const html = await page(path);
-  const categoryMeta = metadata(html);
-  assert.equal(new URL(categoryMeta.canonical[0].href).pathname, path);
-  assert(categoryMeta.tags.some((tag) => tag.property === "og:image"));
-  assert(categoryMeta.tags.some((tag) => tag.name === "twitter:image"));
-  assert(
-    categoryMeta.schemas.some((schema) =>
-      schema["@graph"]?.some((node) => node["@type"] === "BreadcrumbList"),
-    ),
-  );
-  assert(html.includes("<h1"));
-  assert(html.includes("<article"), `${path}: package cards must be server-rendered`);
-}
+assert(graph.some((node) => node["@type"] === "CateringBusiness"));
 const cateringMeta = metadata(catering);
-assert.equal(new URL(cateringMeta.canonical[0].href).pathname, "/catering");
+assert.equal(new URL(cateringMeta.canonical[0].href).pathname, "/");
 assert(
   cateringMeta.schemas
     .flatMap((s) => s["@graph"] || [s])
     .some((node) => node["@type"] === "CateringBusiness"),
 );
-const redirect = await fetch(base + "/travel?source=legacy", { redirect: "manual" });
+const redirect = await fetch(base + "/catering?source=legacy", { redirect: "manual" });
 assert.equal(redirect.status, 308);
 const destination = new URL(redirect.headers.get("location"), base);
 assert.equal(destination.pathname, "/");
 assert.equal(destination.searchParams.get("source"), "legacy");
 const sitemapPaths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
 assert(sitemapPaths.includes("/"));
-assert(sitemapPaths.includes("/catering"));
-assert(!sitemapPaths.includes("/travel"));
+assert(!sitemapPaths.includes("/catering"));
+assert(!sitemapPaths.some((path) => path.startsWith("/travel")));
 assert(!sitemap.includes("<lastmod>"));
 assert(!sitemapPaths.some((p) => p.includes("bookings") || p.startsWith("/admin")));
 for (const path of sitemapPaths) {
@@ -102,14 +85,6 @@ for (const path of sitemapPaths) {
 assert.equal((await fetch(base + "/travel/packages/not-a-category")).status, 404);
 assert(robots.includes("Sitemap:"));
 assert(robots.includes("Disallow: /admin/"));
-for (const path of ["/travel/bookings", "/travel/plan", "/travel/profile", "/travel/saved"]) {
-  assert(
-    metadata(await page(path)).tags.some(
-      (a) => a.name === "robots" && a.content.includes("noindex"),
-    ),
-    path,
-  );
-}
 console.log(
-  "PASS: all sitemap pages return 200 with one branded title, description and canonical; travel social previews, structured data, category links, invalid-category 404, legacy redirect and private-page noindex.",
+  "PASS: catering homepage, canonical URLs, sitemap, legacy redirect and retired routes.",
 );

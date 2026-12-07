@@ -6,12 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button, cx } from "@/components/ui-kit";
 
 /**
- * Shared sign-in / sign-up card used by both the catering and travel booking
+ * Shared sign-in / sign-up card used by the catering booking
  * wizards. When `customer` is already set, it renders nothing so the parent
  * can auto-advance to the next step.
  *
  * `redirectPath` controls where Google OAuth redirects after authentication
- * (e.g. "/plan?step=7" or "/travel/plan?step=6").
+ * (e.g. "/plan?step=7").
  *
  * `title` / `note` let each flow customise the heading copy.
  */

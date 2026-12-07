@@ -41,13 +41,11 @@ export function SiteFooter() {
               Catering
             </p>
             <div className="mt-4 grid gap-2.5 text-[14px] opacity-85">
-              <Link href="/catering">Catering home</Link>
-              <Link href="/">Tours & Travels</Link>
+              <Link href="/">Catering home</Link>
               <Link href="/packages">Catering Packages</Link>
               <Link href="/plan">Plan Your Catering</Link>
               <Link href="/blog">Blog & Planning Guides</Link>
               <Link href="/my-menu">Your Catering Plan</Link>
-              <Link href="/">Tours & Travels</Link>
             </div>
           </div>
           <div>

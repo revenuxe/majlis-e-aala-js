@@ -1,4 +1,5 @@
 "use client";
+import { adjacentPlanStep, normalizePlanStep, planSteps } from "@/lib/plan-navigation";
 /* eslint-disable @typescript-eslint/no-explicit-any -- booking RPC is defined in the database migration. */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,11 +33,11 @@ import {
 const routeMetadata = {
   head: () => ({
     meta: [
-      { title: "Plan Your Catering — 7 Simple Steps | Majlise Aala" },
+      { title: "Book Your Catering Package | Majlise Aala" },
       {
         name: "description",
         content:
-          "Tell us your occasion, date and guest count. Choose a package or build your own Halal menu, then request confirmation. No account needed.",
+          "Choose your catering package, share your event details and send a booking request.",
       },
       { property: "og:title", content: "Plan Your Catering | Majlise Aala" },
       {
@@ -97,7 +98,6 @@ export default function PlanFlow() {
   const {
     plan,
     update,
-    foodTotal,
     occasions,
     packages,
     catalogLoading,
@@ -126,7 +126,7 @@ export default function PlanFlow() {
   useEffect(() => {
     const requestedStep = Number(new URLSearchParams(window.location.search).get("step"));
     if (Number.isInteger(requestedStep) && requestedStep >= 0 && requestedStep <= 7) {
-      setStep(requestedStep);
+      setStep(normalizePlanStep(requestedStep));
     }
   }, []);
 
@@ -137,6 +137,11 @@ export default function PlanFlow() {
   useEffect(() => {
     if (customer && step === 6) setStep(7);
   }, [customer, step]);
+
+  useEffect(() => {
+    if (catalogLoading || (step !== 6 && step !== 7)) return;
+    if (!packages.some((pkg) => pkg.id === plan.packageId)) setStep(2);
+  }, [catalogLoading, packages, plan.packageId, step]);
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => {
@@ -154,22 +159,29 @@ export default function PlanFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const visibleSteps = planSteps(!!customer);
+  const visibleStepIndex = Math.max(0, visibleSteps.indexOf(step));
+
   const next = () => {
     if (step === 1) {
       update({ mode: "package" });
       setStep(2);
       return;
     }
-    if (step === 5 && customer) {
-      setStep(7);
-      return;
-    }
-    setStep((s) => Math.min(7, s + 1));
+    setStep(adjacentPlanStep(step, !!customer, 1));
   };
-  const back = () => (step === 0 ? navigate.push("/") : setStep((s) => s - 1));
+  const back = () =>
+    step === 0 ? navigate.push("/") : setStep(adjacentPlanStep(step, !!customer, -1));
 
   const submitBooking = async () => {
     if (submitting) return;
+    const selectedPackage = packages.find((pkg) => pkg.id === plan.packageId);
+    if (!selectedPackage || !customer || catalogLoading || plan.guests < 10) {
+      setSubmitError(
+        "Please select a package, enter at least 10 guests and sign in before sending your request.",
+      );
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
 
@@ -182,13 +194,13 @@ export default function PlanFlow() {
         occasion: occasionName,
         event_date: plan.date || null,
         guests: plan.guests,
-        mode: plan.mode ?? "package",
-        package_id: plan.packageId,
-        items: plan.items,
-        services: plan.services,
-        estimated_total: foodTotal,
-        food_preference: plan.foodPreference,
-        serving_style: plan.servingStyle,
+        mode: "package",
+        package_id: selectedPackage.id,
+        items: [],
+        services: selectedPackage.includedServices ?? [],
+        estimated_total: packageTotalFor(selectedPackage, plan.guests),
+        food_preference: selectedPackage.foodPreference ?? null,
+        serving_style: null,
         venue: plan.venue,
       },
     });
@@ -223,20 +235,30 @@ export default function PlanFlow() {
 
   const canContinue = (() => {
     if (step === 0) return !!plan.occasion;
-    if (step === 1) return plan.guests > 0;
-    if (step === 2) return !catalogLoading && (plan.mode === "custom" || !!plan.packageId);
+    if (step === 1) return plan.guests >= 10;
+    if (step === 2) return !catalogLoading && packages.some((pkg) => pkg.id === plan.packageId);
     if (step === 6) return !!customer;
-    if (step === 7) return plan.contact.name.trim() !== "" && plan.contact.phone.trim().length >= 8;
+    if (step === 7)
+      return (
+        !!customer &&
+        !catalogLoading &&
+        packages.some((pkg) => pkg.id === plan.packageId) &&
+        plan.guests >= 10 &&
+        plan.contact.name.trim().length >= 2 &&
+        plan.contact.phone.replace(/\D/g, "").length >= 8
+      );
     return true;
   })();
 
   const helperText = (() => {
     if (step === 0 && !plan.occasion) return "Please choose the occasion you're planning for.";
+    if (step === 1 && !canContinue) return "Please enter at least 10 guests.";
     if (step === 2 && catalogLoading) return "Loading the latest menu and packages…";
-    if (step === 2 && plan.mode === "package" && !plan.packageId)
+    if (step === 2 && !packages.some((pkg) => pkg.id === plan.packageId))
       return "Please select a catering package to continue.";
     if (step === 6 && !canContinue) return "Please sign in or create an account to continue.";
-    if (step === 7 && !canContinue) return "Please share your name and mobile number.";
+    if (step === 7 && plan.guests < 10) return "Please enter at least 10 guests.";
+    if (step === 7 && !canContinue) return "Please share your name and a valid mobile number.";
     return null;
   })();
 
@@ -248,7 +270,7 @@ export default function PlanFlow() {
     "Continue",
     "Continue",
     "Continue to your details",
-    "Confirm Catering Request",
+    "Send Catering Request",
   ][step]!;
 
   return (
@@ -264,7 +286,7 @@ export default function PlanFlow() {
           </button>
           <div className="min-w-0 text-center">
             <p className="text-[11px] uppercase tracking-[0.16em] text-muted-text">
-              Step {step + 1} of 8
+              Step {visibleStepIndex + 1} of {visibleSteps.length}
             </p>
             <p className="truncate text-[15px] font-semibold">{stepTitles[step]}</p>
           </div>
@@ -279,7 +301,10 @@ export default function PlanFlow() {
         <div className="h-[3px] w-full bg-surface">
           <div
             className="h-full transition-all duration-300"
-            style={{ width: `${((step + 1) / 8) * 100}%`, background: "var(--primary)" }}
+            style={{
+              width: `${((visibleStepIndex + 1) / visibleSteps.length) * 100}%`,
+              background: "var(--primary)",
+            }}
           />
         </div>
       </header>
@@ -288,9 +313,6 @@ export default function PlanFlow() {
         {step === 0 && <StepOccasion />}
         {step === 1 && <StepDateGuests />}
         {step === 2 && <StepFood />}
-        {step === 3 && <StepPreferences />}
-        {step === 4 && <StepServices />}
-        {step === 5 && <StepAddOns />}
         {step === 6 && (
           <StepAuth
             customer={customer}
@@ -301,7 +323,7 @@ export default function PlanFlow() {
             }}
           />
         )}
-        {step === 7 && <StepReview total={foodTotal} />}
+        {step === 7 && <StepReview />}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 backdrop-blur-md">
@@ -310,7 +332,15 @@ export default function PlanFlow() {
             <p className="mb-3 text-center text-[13px] text-muted-foreground">{helperText}</p>
           )}
           {submitError && (
-            <p className="mb-3 text-center text-[13px] text-destructive">{submitError}</p>
+            <p role="alert" className="mb-3 text-center text-[13px] text-destructive">
+              {submitError}
+            </p>
+          )}
+          {step === 7 && (
+            <p className="mb-3 text-center text-[13px] text-muted-foreground">
+              This sends an enquiry. Our team will confirm availability, the menu and your final
+              quote.
+            </p>
           )}
           <Button
             size="lg"
@@ -449,7 +479,7 @@ function StepDateGuests() {
                 : "border-border bg-card text-foreground hover:border-gold",
             )}
           >
-            {g === 500 ? "500+" : g}
+            {g}
             <span
               className={cx(
                 "mt-0.5 text-[10px] font-medium",
@@ -494,7 +524,8 @@ function StepDateGuests() {
               className="mt-2 h-14 w-full rounded-[14px] border border-border bg-card px-4 text-center text-[18px] font-semibold tabular-nums outline-none focus:border-gold"
             />
             <p className="mt-2 text-[12px] text-muted-foreground">
-              Minimum 10 guests. We'll bill per Mann (100 guests), rounded up.
+              Minimum 10 guests. Estimates depend on your guest count and the included package
+              range. Our team confirms the final quote.
             </p>
           </div>
         )}
@@ -660,257 +691,167 @@ function StepChoice({ onPick }: { onPick: () => void }) {
 }
 
 function StepFood() {
-  const {
-    plan,
-    update,
-    addItem,
-    setQuantity,
-    quantityOf,
-    dishes,
-    packages,
-    catalogLoading,
-    packagesError,
-  } = usePlan();
+  const { plan, update, packages, catalogLoading, packagesError } = usePlan();
   const [expandedPackageId, setExpandedPackageId] = useState<string | null>(null);
   const [expandedSectionKey, setExpandedSectionKey] = useState<string | null>(null);
 
-  if (plan.mode === "package") {
-    return (
-      <>
-        <StepHeading title="Pick your package" note={`Prices shown for ${plan.guests} guests.`} />
-        <div className="grid gap-3">
-          {catalogLoading &&
-            !packages.some((p) => !plan.occasion || packageSupportsOccasion(p, plan.occasion)) && (
-              <CatalogueLoading label="packages" />
-            )}
-          {packagesError && (
-            <p role="alert" className="text-sm text-muted-foreground">
-              {packagesError}
-            </p>
-          )}
-          {packages
-            .filter((p) => !plan.occasion || packageSupportsOccasion(p, plan.occasion))
-            .map((p) => (
-              <article
-                key={p.id}
-                className={cx(
-                  "overflow-hidden rounded-[16px] border bg-card",
-                  plan.packageId === p.id
-                    ? "border-primary ring-1 ring-primary/20"
-                    : "border-border",
-                )}
-              >
-                <div className="p-4">
-                  <h2 className="font-display text-[25px] leading-tight">{p.name}</h2>
-                  {p.tagline && (
-                    <p className="mt-1 text-[13px] text-muted-foreground">{p.tagline}</p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedPackageId((current) => (current === p.id ? null : p.id))
-                    }
-                    aria-expanded={expandedPackageId === p.id}
-                    className="press mt-5 w-full overflow-hidden rounded-[16px] bg-surface text-left"
-                  >
-                    <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
-                      <span>
-                        <span className="block text-[24px] font-bold leading-none">
-                          {inr(packageTotalFor(p, plan.guests))}
-                        </span>
-                        <span className="mt-1 block text-[12px] text-muted-foreground">
-                          Package price · serves {p.guestCountFrom}–{p.guestCountTo} guests
-                        </span>
-                      </span>
-                      <span
-                        className={cx(
-                          "grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-transform",
-                          expandedPackageId === p.id && "rotate-180 border-gold/50 text-gold",
-                        )}
-                      >
-                        <ChevronDown className="h-5 w-5" />
-                      </span>
-                    </span>
-                    <span className="flex items-center justify-between border-t border-border/80 px-4 py-2.5 text-[12px] font-semibold text-gold">
-                      {expandedPackageId === p.id ? "Hide what’s included" : "View what’s included"}
-                      <span>
-                        {expandedPackageId === p.id ? "Tap to collapse" : "Tap to view menu items"}
-                      </span>
-                    </span>
-                  </button>
-                  <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
-                    Estimate for {plan.guests.toLocaleString("en-IN")} guests. Final menu
-                    inclusions, quantities and service details are confirmed by our catering team.
-                  </p>
-                </div>
-                {expandedPackageId === p.id && (
-                  <div className="border-t border-border bg-surface/30">
-                    <div className="border-b border-border bg-champagne/30 px-4 py-2.5">
-                      <p className="text-[10px] font-bold uppercase tracking-[.14em] text-gold">
-                        What's included
-                      </p>
-                    </div>
-                    {p.sections.length === 0 && (
-                      <p className="px-4 py-3 text-[12px] text-muted-foreground">
-                        Menu details are loading…
-                      </p>
-                    )}
-                    {p.sections.map((section, index) => {
-                      const key = `${p.id}:${section.title}`;
-                      const expanded = expandedSectionKey === key;
-                      return (
-                        <div key={key} className="border-b border-border last:border-b-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedSectionKey((current) => (current === key ? null : key))
-                            }
-                            aria-expanded={expanded}
-                            className={cx(
-                              "press flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left",
-                              expanded ? "bg-surface" : "bg-card hover:bg-surface/60",
-                            )}
-                          >
-                            <span className="flex min-w-0 items-center gap-3">
-                              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-champagne text-[10px] font-bold text-gold">
-                                {index + 1}
-                              </span>
-                              <span className="truncate text-[14px] font-semibold">
-                                {section.title}
-                              </span>
-                            </span>
-                            <span
-                              className={cx(
-                                "grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-transform",
-                                expanded && "rotate-180 border-gold/50 text-gold",
-                              )}
-                            >
-                              <ChevronDown className="h-4 w-4" />
-                            </span>
-                          </button>
-                          {expanded && (
-                            <div className="border-t border-border bg-surface/50 px-4 py-3.5 animate-in fade-in slide-in-from-top-1">
-                              {section.items.length > 0 ? (
-                                <ul className="space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
-                                  {section.items.map((item) => (
-                                    <li key={item}>• {item}</li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <p className="text-[12px] text-muted-foreground">
-                                  Included in this package
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                <div className="border-t border-border p-4">
-                  <Button
-                    full
-                    onClick={() =>
-                      update({
-                        packageId: p.id,
-                        occasion: p.eventCategoryId ?? plan.occasion,
-                        foodPreference: p.foodPreference ?? "mixed",
-                        services: p.includedServices ?? [],
-                      })
-                    }
-                  >
-                    {plan.packageId === p.id ? "Selected package" : "Select package"}
-                  </Button>
-                </div>
-              </article>
-            ))}
-          {!catalogLoading &&
-            !packagesError &&
-            packages.filter((p) => !plan.occasion || packageSupportsOccasion(p, plan.occasion))
-              .length === 0 && (
-              <p className="rounded-[16px] border border-border bg-surface/50 p-4 text-sm text-muted-foreground">
-                No package has been added for this occasion yet. Choose another occasion or ask us
-                for a custom menu.
-              </p>
-            )}
-        </div>
-      </>
-    );
-  }
-
-  const groups = ["Starters", "Kebabs", "Biryani", "Main Course", "Breads", "Desserts", "Drinks"];
-
   return (
     <>
-      <StepHeading
-        title="Choose your dishes"
-        note={`For ${plan.guests} guests we suggest 2 starters, 2 mains, 1 biryani, 1 bread and 1 dessert.`}
-      />
-      <div className="space-y-8">
-        {catalogLoading && dishes.length === 0 && <CatalogueLoading label="dishes" />}
-        {groups.map((g) => {
-          const list = dishes.filter((d) => d.categoryId === g);
-          if (list.length === 0) return null;
-          return (
-            <section key={g}>
-              <p className="eyebrow">{g}</p>
-              <div className="mt-3 grid gap-2">
-                {list.map((d) => {
-                  const qty = quantityOf(d.id);
-                  const selected = qty > 0;
-                  const rec = recommendedTrays(plan.guests, d.serves);
-                  return (
-                    <div
-                      key={d.id}
+      <StepHeading title="Pick your package" note={`Prices shown for ${plan.guests} guests.`} />
+      <div className="grid gap-3">
+        {catalogLoading &&
+          !packages.some((p) => !plan.occasion || packageSupportsOccasion(p, plan.occasion)) && (
+            <CatalogueLoading label="packages" />
+          )}
+        {packagesError && (
+          <p role="alert" className="text-sm text-muted-foreground">
+            {packagesError}
+          </p>
+        )}
+        {packages
+          .filter((p) => !plan.occasion || packageSupportsOccasion(p, plan.occasion))
+          .map((p) => (
+            <article
+              key={p.id}
+              className={cx(
+                "overflow-hidden rounded-[16px] border bg-card",
+                plan.packageId === p.id ? "border-primary ring-1 ring-primary/20" : "border-border",
+              )}
+            >
+              <div className="p-4">
+                <h2 className="font-display text-[25px] leading-tight">{p.name}</h2>
+                {p.tagline && <p className="mt-1 text-[13px] text-muted-foreground">{p.tagline}</p>}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedPackageId((current) => (current === p.id ? null : p.id))
+                  }
+                  aria-expanded={expandedPackageId === p.id}
+                  className="press mt-5 w-full overflow-hidden rounded-[16px] bg-surface text-left"
+                >
+                  <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+                    <span>
+                      <span className="block text-[24px] font-bold leading-none">
+                        {inr(packageTotalFor(p, plan.guests))}
+                      </span>
+                      <span className="mt-1 block text-[12px] text-muted-foreground">
+                        Package price · serves {p.guestCountFrom}–{p.guestCountTo} guests
+                      </span>
+                    </span>
+                    <span
                       className={cx(
-                        "rounded-[14px] border p-4",
-                        selected ? "border-primary bg-champagne/40" : "border-border bg-card",
+                        "grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-transform",
+                        expandedPackageId === p.id && "rotate-180 border-gold/50 text-gold",
                       )}
                     >
-                      <button
-                        onClick={() => (selected ? setQuantity(d.id, 0) : addItem(d.id, rec))}
-                        className="press grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left"
-                      >
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-2">
-                            <DietMark diet={d.diet} />
-                            <span className="truncate text-[15px] font-semibold">{d.name}</span>
-                          </span>
-                          <span className="mt-1 block text-[13px] text-muted-foreground">
-                            {inr(d.price)} · {d.serves}
-                          </span>
-                        </span>
-                        <span
+                      <ChevronDown className="h-5 w-5" />
+                    </span>
+                  </span>
+                  <span className="flex items-center justify-between border-t border-border/80 px-4 py-2.5 text-[12px] font-semibold text-gold">
+                    {expandedPackageId === p.id ? "Hide what’s included" : "View what’s included"}
+                    <span>
+                      {expandedPackageId === p.id ? "Tap to collapse" : "Tap to view menu items"}
+                    </span>
+                  </span>
+                </button>
+                <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+                  Estimate for {plan.guests.toLocaleString("en-IN")} guests. Final menu inclusions,
+                  quantities and service details are confirmed by our catering team.
+                </p>
+              </div>
+              {expandedPackageId === p.id && (
+                <div className="border-t border-border bg-surface/30">
+                  <div className="border-b border-border bg-champagne/30 px-4 py-2.5">
+                    <p className="text-[10px] font-bold uppercase tracking-[.14em] text-gold">
+                      What's included
+                    </p>
+                  </div>
+                  {p.sections.length === 0 && (
+                    <p className="px-4 py-3 text-[12px] text-muted-foreground">
+                      Menu details are loading…
+                    </p>
+                  )}
+                  {p.sections.map((section, index) => {
+                    const key = `${p.id}:${section.title}`;
+                    const expanded = expandedSectionKey === key;
+                    return (
+                      <div key={key} className="border-b border-border last:border-b-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedSectionKey((current) => (current === key ? null : key))
+                          }
+                          aria-expanded={expanded}
                           className={cx(
-                            "grid h-7 w-7 place-items-center rounded-full border",
-                            selected ? "border-primary bg-primary" : "border-border",
+                            "press flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left",
+                            expanded ? "bg-surface" : "bg-card hover:bg-surface/60",
                           )}
                         >
-                          {selected && (
-                            <Check className="h-4 w-4 text-primary-foreground" strokeWidth={3} />
-                          )}
-                        </span>
-                      </button>
-                      {selected && (
-                        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border pt-4">
-                          <span className="min-w-0 text-[13px] text-muted-foreground">
-                            Recommended {rec} trays
+                          <span className="flex min-w-0 items-center gap-3">
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-champagne text-[10px] font-bold text-gold">
+                              {index + 1}
+                            </span>
+                            <span className="truncate text-[14px] font-semibold">
+                              {section.title}
+                            </span>
                           </span>
-                          <QuantitySelector
-                            size="sm"
-                            value={qty}
-                            onChange={(v) => setQuantity(d.id, v)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                          <span
+                            className={cx(
+                              "grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-transform",
+                              expanded && "rotate-180 border-gold/50 text-gold",
+                            )}
+                          >
+                            <ChevronDown className="h-4 w-4" />
+                          </span>
+                        </button>
+                        {expanded && (
+                          <div className="border-t border-border bg-surface/50 px-4 py-3.5 animate-in fade-in slide-in-from-top-1">
+                            {section.items.length > 0 ? (
+                              <ul className="space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                                {section.items.map((item) => (
+                                  <li key={item}>• {item}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-[12px] text-muted-foreground">
+                                Included in this package
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="border-t border-border p-4">
+                <Button
+                  full
+                  onClick={() =>
+                    update({
+                      packageId: p.id,
+                      mode: "package",
+                      items: [],
+                      occasion: p.eventCategoryId ?? plan.occasion,
+                      foodPreference: p.foodPreference ?? "mixed",
+                      services: p.includedServices ?? [],
+                    })
+                  }
+                >
+                  {plan.packageId === p.id ? "Selected package" : "Select package"}
+                </Button>
               </div>
-            </section>
-          );
-        })}
+            </article>
+          ))}
+        {!catalogLoading &&
+          !packagesError &&
+          packages.filter((p) => !plan.occasion || packageSupportsOccasion(p, plan.occasion))
+            .length === 0 && (
+            <p className="rounded-[16px] border border-border bg-surface/50 p-4 text-sm text-muted-foreground">
+              No package has been added for this occasion yet. Choose another occasion or ask us for
+              a custom menu.
+            </p>
+          )}
       </div>
     </>
   );
@@ -1078,9 +1019,10 @@ function StepAuth({
   );
 }
 
-function StepReview({ total }: { total: number }) {
+function StepReview() {
   const { plan, update, packages, occasions } = usePlan();
   const pkg = packages.find((p) => p.id === plan.packageId);
+  const total = pkg ? packageTotalFor(pkg, plan.guests) : 0;
   const occasionName = occasions.find((occasion) => occasion.id === plan.occasion)?.name;
 
   const field = (
@@ -1112,8 +1054,7 @@ function StepReview({ total }: { total: number }) {
           {occasionName ?? "Celebration"} • {plan.guests} guests
         </p>
         <p className="mt-1 text-[14px] text-muted-foreground">
-          {plan.date ? new Date(plan.date).toDateString() : "Date to be confirmed"} ·{" "}
-          {plan.servingStyle}
+          {plan.date ? new Date(plan.date).toDateString() : "Date to be confirmed"}
         </p>
         <div className="mt-4 border-t border-border pt-4 text-[14px]">
           {pkg ? (
@@ -1129,13 +1070,27 @@ function StepReview({ total }: { total: number }) {
           )}
           <div className="mt-3 rounded-[12px] border border-gold/30 bg-champagne/25 p-3 text-[12px] leading-relaxed text-muted-foreground">
             <span className="font-semibold text-foreground">Estimated amount only. </span>
-            Final pricing is confirmed after we review the guest count, menu changes, add-ons, food
-            preferences, service requirements and venue or delivery details with you.
+            Final pricing is confirmed after we review your selected package, guest count and venue
+            or delivery details with you.
           </div>
         </div>
       </div>
 
       <div className="mt-6 grid gap-4">
+        {field("Event date (optional)", plan.date, (v) => update({ date: v }), "date")}
+        <label className="block">
+          <span className="eyebrow">Guest count</span>
+          <input
+            type="number"
+            min={10}
+            inputMode="numeric"
+            value={plan.guests || ""}
+            onChange={(event) =>
+              update({ guests: Math.max(0, Number.parseInt(event.target.value, 10) || 0) })
+            }
+            className="mt-2 h-14 w-full rounded-xl border border-border bg-card px-4 text-[16px] outline-none focus:border-gold"
+          />
+        </label>
         {field("Your name", plan.contact.name, (v) =>
           update({ contact: { ...plan.contact, name: v } }),
         )}
@@ -1165,7 +1120,7 @@ function StepReview({ total }: { total: number }) {
       </div>
 
       <p className="mt-5 text-[13px] text-muted-foreground">
-        No account needed. We'll call or WhatsApp you to confirm the details.
+        We'll call or WhatsApp you to confirm your package and event details.
       </p>
     </>
   );

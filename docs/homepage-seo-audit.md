@@ -1,3 +1,5 @@
+> Historical audit from October 2026. Superseded on 7 December 2026: catering is now the homepage at `/`, `/catering` redirects to `/`, and the travel feature has been removed.
+
 # Homepage SEO audit — 6 October 2026
 
 Tours & Travels is the homepage at `/`. The former catering homepage is retained

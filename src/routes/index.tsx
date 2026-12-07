@@ -10,9 +10,11 @@ import {
   HeartHandshake,
   SlidersHorizontal,
   Search,
+  Pause,
+  Play,
   Star,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import heroImg from "@/assets/hero-banquet.jpg";
 import biryaniImg from "@/assets/cat-biryani.jpg";
 import kebabImg from "@/assets/cat-kebabs.jpg";
@@ -153,15 +155,27 @@ function HeroTitle({ title }: { title: string }) {
 function Hero() {
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [hint, setHint] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [managedSlides, setManagedSlides] = useState<HeroSlide[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [loadedSlides, setLoadedSlides] = useState<Set<string>>(() => new Set());
-  const slides = managedSlides;
+  const slides = useMemo(
+    () =>
+      managedSlides.length
+        ? managedSlides
+        : [
+            {
+              image: heroImg.src,
+              eyebrow: "Majlise Aala Catering",
+              title: "Halal Catering in Bangalore",
+              text: "",
+              mobileImage: null,
+            },
+          ],
+    [managedSlides],
+  );
   const count = slides.length;
   const heroCacheKey = "majlise-aala-hero-v1";
-  const suggestedSearch = ["Nikah", "Walima", "Aqiqah", "Corporate event"][hint] ?? "catering";
 
   useEffect(() => {
     void (async () => {
@@ -176,7 +190,6 @@ function Hero() {
           Date.now() - cached.savedAt < HERO_CACHE_TTL
         ) {
           setManagedSlides(cached.slides);
-          setIsLoading(false);
           return;
         }
       } catch {
@@ -214,22 +227,17 @@ function Hero() {
         /* cache is optional */
       }
       setIndex(0);
-    })()
-      .catch(() => {
-        /* Keep the static hero usable if configured slides cannot be loaded. */
-      })
-      .finally(() => setIsLoading(false));
+    })().catch(() => {
+      /* Keep the static hero usable if configured slides cannot be loaded. */
+    });
   }, []);
 
   useEffect(() => {
-    if (count < 2) return;
+    if (count < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % count), 6000);
     return () => window.clearInterval(id);
-  }, [count]);
-  useEffect(() => {
-    const id = window.setInterval(() => setHint((value) => (value + 1) % 4), 2200);
-    return () => window.clearInterval(id);
-  }, []);
+  }, [count, paused]);
 
   useEffect(() => {
     if (count < 2) return;
@@ -278,7 +286,7 @@ function Hero() {
                   )}
                 />
               </picture>
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(12,12,11,0.92)] via-[rgba(12,12,11,0.45)] to-[rgba(12,12,11,0.15)]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(12,12,11,0.95)] via-[rgba(12,12,11,0.60)] to-[rgba(12,12,11,0.25)]" />
             </div>
           ))}
 
@@ -289,39 +297,34 @@ function Hero() {
                 Majlise Aala Catering
               </span>
               <h1 className="mt-3 max-w-[360px] text-balance font-display text-[32px] leading-[1.06] text-white sm:max-w-xl sm:text-[54px] lg:max-w-[840px] lg:text-[64px] lg:[text-wrap:wrap]">
-                {isLoading ? (
-                  <span role="status" className="block motion-safe:animate-pulse">
-                    <span className="sr-only">Loading featured catering</span>
-                    <span aria-hidden="true" className="block h-[1em] w-4/5 rounded bg-white/10" />
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 block h-[1em] w-3/5 rounded bg-white/10"
-                    />
-                  </span>
-                ) : (
-                  <HeroTitle title={slides[index]?.title ?? "Halal Catering in Bangalore"} />
-                )}
+                <HeroTitle title={slides[index]?.title ?? "Halal Catering in Bangalore"} />
               </h1>
+              <Link
+                href="/packages"
+                className="mt-5 inline-flex min-h-12 w-full max-w-md items-center justify-center gap-3 rounded-xl bg-white px-5 text-[15px] font-semibold text-primary transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              >
+                View Catering Packages <ArrowRight className="h-4 w-4" />
+              </Link>
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const query = searchQuery.trim() || suggestedSearch;
-                  router.push(`/packages?q=${encodeURIComponent(query)}`);
+                  const query = searchQuery.trim();
+                  router.push(query ? `/packages?q=${encodeURIComponent(query)}` : "/packages");
                 }}
-                className="mt-5 flex max-w-md items-center gap-3 rounded-[14px] bg-white px-4 py-3 text-foreground shadow-lg transition-shadow focus-within:shadow-[0_0_0_3px_rgba(202,164,93,0.6),0_12px_24px_rgba(0,0,0,0.2)]"
+                className="mt-3 flex max-w-md items-center gap-3 rounded-[14px] bg-white px-4 py-3 text-foreground shadow-lg transition-shadow focus-within:shadow-[0_0_0_3px_rgba(202,164,93,0.6),0_12px_24px_rgba(0,0,0,0.2)]"
               >
                 <Search className="h-4 w-4 text-gold" />
                 <input
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   aria-label="Search catering packages"
-                  placeholder={`Search ${suggestedSearch} packages`}
+                  placeholder="Or search Nikah, Walima, Aqiqah..."
                   className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
                 />
                 <button
                   type="submit"
                   aria-label="Search packages"
-                  className="press grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+                  className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
                 >
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -329,6 +332,17 @@ function Hero() {
             </div>
           </div>
 
+          {count > 1 && (
+            <button
+              type="button"
+              onClick={() => setPaused((value) => !value)}
+              aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+              aria-pressed={paused}
+              className="absolute right-5 top-5 grid h-11 w-11 place-items-center rounded-full bg-black/50 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {paused ? <Play size={18} /> : <Pause size={18} />}
+            </button>
+          )}
           <div className="absolute left-5 top-5 sm:left-9 sm:top-8">
             <HalalBadge />
           </div>
@@ -336,7 +350,7 @@ function Hero() {
       </div>
 
       {/* Trust strip */}
-      <div className="mt-4 grid grid-cols-2 gap-2 rounded-[22px] border border-gold/45 bg-card p-3 shadow-[0_14px_30px_rgba(55,42,25,0.10)] sm:grid-cols-4 sm:gap-3 sm:p-4">
+      <div className="mt-4 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 rounded-[22px] border border-gold/45 bg-card p-3 shadow-[0_14px_30px_rgba(55,42,25,0.10)] sm:grid-cols-4 sm:gap-3 sm:p-4">
         {[
           { label: "100% Halal", Icon: Check },
           { label: "Freshly Prepared", Icon: ChefHat },
@@ -345,12 +359,12 @@ function Hero() {
         ].map(({ label, Icon }) => (
           <div
             key={label}
-            className="flex min-h-12 items-center gap-2.5 rounded-[14px] border border-border bg-surface px-3 text-[13px] font-semibold text-foreground transition-colors hover:border-gold/60 hover:bg-champagne/35 sm:min-h-14"
+            className="flex min-h-12 items-center gap-1.5 rounded-[14px] border border-border bg-surface px-2 text-[12px] font-semibold text-foreground sm:min-h-14 sm:gap-2.5 sm:px-3 sm:text-[13px]"
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gold/35 bg-card text-gold shadow-[0_2px_6px_rgba(55,42,25,0.08)]">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-gold/35 bg-card text-gold shadow-[0_2px_6px_rgba(55,42,25,0.08)] sm:h-7 sm:w-7">
               <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
             </span>
-            <span className="leading-tight">{label}</span>
+            <span className="whitespace-nowrap leading-tight">{label}</span>
           </div>
         ))}
       </div>
@@ -361,13 +375,6 @@ function Hero() {
 function OccasionSelector() {
   const { plan, update, occasions, catalogLoading } = usePlan();
   const navigate = useRouter();
-  const hasClearedOccasion = useRef(false);
-
-  useEffect(() => {
-    if (hasClearedOccasion.current) return;
-    hasClearedOccasion.current = true;
-    update({ occasion: null });
-  }, [update]);
 
   return (
     <Section>
@@ -399,7 +406,7 @@ function OccasionSelector() {
               }}
               aria-pressed={selected}
               className={cx(
-                "group relative min-h-[222px] cursor-pointer overflow-hidden rounded-[22px] border-2 text-left shadow-[0_14px_30px_rgba(55,42,25,0.18)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_42px_rgba(55,42,25,0.28)] active:translate-y-0 active:scale-[0.975] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 sm:min-h-[280px] sm:rounded-[26px]",
+                "group relative min-h-[222px] cursor-pointer overflow-hidden rounded-[22px] border-2 text-left shadow-card transition-all duration-300 hover:-translate-y-1 active:translate-y-0 active:scale-[0.975] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 sm:min-h-[280px] sm:rounded-[26px]",
                 selected ? "border-gold ring-2 ring-gold/60" : "border-gold/35 hover:border-gold",
               )}
             >
@@ -413,20 +420,11 @@ function OccasionSelector() {
               <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
               <span
                 className={cx(
-                  "absolute left-3 top-3 z-10 inline-flex h-6 items-center gap-1 rounded-full px-2 text-[9px] font-bold uppercase tracking-[0.1em] shadow-sm sm:left-4 sm:top-4 sm:text-[10px]",
-                  selected ? "bg-gold text-primary" : "bg-card text-muted-foreground",
-                )}
-              >
-                {selected && <Check className="h-3 w-3" strokeWidth={3} />}
-                {selected ? "Selected" : "Choose"}
-              </span>
-              <span
-                className={cx(
                   "absolute inset-x-3 bottom-3 z-10 flex min-h-14 items-center rounded-[16px] px-3 py-2 shadow-[0_8px_20px_rgba(18,14,9,0.14)] backdrop-blur-sm sm:inset-x-5 sm:bottom-5 sm:min-h-[72px] sm:rounded-[18px] sm:px-4",
                   selected ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
                 )}
               >
-                <span className="block min-w-0 whitespace-nowrap font-display text-[18px] leading-none sm:text-[26px]">
+                <span className="block min-w-0 font-display text-[18px] leading-none sm:text-[26px]">
                   {o.name}
                 </span>
               </span>
@@ -486,7 +484,7 @@ function QuickPlanner() {
                   : "border-border bg-card text-foreground hover:border-gold",
               )}
             >
-              {g === 500 ? "500+" : g}
+              {g}
               <span
                 className={cx(
                   "mt-0.5 text-[10px] font-medium",
@@ -536,7 +534,8 @@ function QuickPlanner() {
                 className="mt-2 h-14 w-full rounded-[14px] border border-border bg-card px-4 text-center text-[20px] font-semibold tabular-nums outline-none focus:border-gold"
               />
               <p className="mt-2 text-[12px] text-muted-foreground">
-                Minimum 10 guests. We'll bill per Mann (100 guests), rounded up.
+                Minimum 10 guests. Estimates depend on your guest count and the included package
+                range. Our team confirms the final quote.
               </p>
             </div>
           )}

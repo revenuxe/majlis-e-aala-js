@@ -9,36 +9,19 @@ const labels = {
     "Catering booking confirmed",
     "Catering completed",
   ],
-  travel: [
-    "Travel request received",
-    "Itinerary planning",
-    "Travel quotation shared",
-    "Travel booking confirmed",
-    "Journey completed",
-  ],
 };
-export function BookingTracking({
-  service,
-  status,
-}: {
-  service: "catering" | "travel";
-  status: string;
-}) {
+export function BookingTracking({ service, status }: { service: "catering"; status: string }) {
   if (status === "cancelled")
     return (
       <p role="status" className="mt-5 flex items-center gap-2 rounded-xl bg-surface p-4 text-sm">
-        <XCircle size={18} /> {service === "travel" ? "Travel booking" : "Catering booking"}{" "}
-        cancelled
+        <XCircle size={18} /> {"Catering booking"} cancelled
       </p>
     );
   const active = bookingStatuses.indexOf(status as (typeof bookingStatuses)[number]);
   if (active < 0)
     return <p className="mt-5 text-sm">Status: {status}. Contact our team for an update.</p>;
   return (
-    <ol
-      aria-label={`${service === "travel" ? "Travel" : "Catering"} booking tracking`}
-      className="mt-5 space-y-3"
-    >
+    <ol aria-label={`${"Catering"} booking tracking`} className="mt-5 space-y-3">
       {labels[service].map((label, index) => (
         <li
           key={label}

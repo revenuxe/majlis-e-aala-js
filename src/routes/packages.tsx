@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Search, Sparkles } from "lucide-react";
 import {
   inr,
-  mannsFor,
   packageGuestFit,
   packageGuestRange,
   packageSupportsOccasion,
@@ -74,7 +73,6 @@ export default function PackagesPage() {
   }
 
   const current = packages.find((p) => p.id === active) ?? packages[0]!;
-  const manns = mannsFor(plan.guests, current.guestsPerMann);
 
   const choose = (p: CateringPackage) => {
     update({
@@ -83,8 +81,9 @@ export default function PackagesPage() {
       occasion: p.eventCategoryId ?? plan.occasion,
       foodPreference: p.foodPreference ?? "mixed",
       services: p.includedServices ?? [],
+      items: [],
     });
-    navigate.push("/my-menu");
+    navigate.push("/plan?step=6");
   };
 
   const categorySlug = pathname.split("/")[2] ?? null;
@@ -237,7 +236,7 @@ export default function PackagesPage() {
             <button
               type="button"
               aria-label="Decrease guest count"
-              onClick={() => update({ guests: Math.max(25, plan.guests - 25) })}
+              onClick={() => update({ guests: Math.max(10, plan.guests - 25) })}
               className="press h-full text-[26px] text-muted-foreground"
             >
               −
@@ -246,13 +245,13 @@ export default function PackagesPage() {
               <input
                 type="number"
                 inputMode="numeric"
-                min={25}
+                min={10}
                 value={plan.guests || ""}
                 onChange={(event) => {
                   const value = Number.parseInt(event.target.value, 10);
                   update({ guests: Number.isNaN(value) ? 0 : Math.max(0, value) });
                 }}
-                onBlur={() => update({ guests: Math.max(25, plan.guests || 25) })}
+                onBlur={() => update({ guests: Math.max(10, plan.guests || 25) })}
                 className="w-20 bg-transparent text-center text-[17px] font-semibold outline-none"
                 aria-label="Guest count"
               />
@@ -280,7 +279,7 @@ export default function PackagesPage() {
                     : "border-border bg-surface text-foreground hover:border-gold",
                 )}
               >
-                {count === 500 ? "500+" : count}
+                {count}
               </button>
             ))}
           </div>
@@ -351,9 +350,9 @@ export default function PackagesPage() {
                   size="lg"
                   value={plan.guests}
                   step={25}
-                  min={25}
+                  min={10}
                   suffix="Guests"
-                  onChange={(guests) => update({ guests: Math.max(25, guests) })}
+                  onChange={(guests) => update({ guests: Math.max(10, guests) })}
                 />
                 <div className="mt-3 grid grid-cols-5 gap-2">
                   {[50, 100, 200, 300, 500].map((guests) => (
@@ -368,7 +367,7 @@ export default function PackagesPage() {
                           : "border-border bg-surface hover:border-gold",
                       )}
                     >
-                      {guests === 500 ? "500+" : guests}
+                      {guests}
                     </button>
                   ))}
                 </div>
@@ -597,9 +596,9 @@ export default function PackagesPage() {
           size="lg"
           value={plan.guests}
           step={50}
-          min={50}
+          min={10}
           suffix="Guests"
-          onChange={(v) => update({ guests: Math.max(50, v) })}
+          onChange={(v) => update({ guests: Math.max(10, v) })}
         />
         <div className="relative mt-4">
           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -678,17 +677,15 @@ export default function PackagesPage() {
             size="lg"
             value={plan.guests}
             step={50}
-            min={50}
+            min={10}
             suffix="Guests"
-            onChange={(v) => update({ guests: Math.max(50, v) })}
+            onChange={(v) => update({ guests: Math.max(10, v) })}
           />
         </div>
         <div className="rounded-[14px] bg-surface px-4 py-3 text-[13px] text-muted-foreground sm:text-right">
-          <span className="block">
-            {manns} Mann ({manns * current.guestsPerMann} plates)
-          </span>
+          <span className="block">{plan.guests} guests selected</span>
           <span className="block text-[12px] text-muted-text">
-            Billing is rounded up to the next full Mann.
+            Estimates follow the included package range. Our team confirms the final quote.
           </span>
         </div>
       </div>
@@ -721,7 +718,7 @@ export default function PackagesPage() {
             {inr(packageTotalFor(current, plan.guests))}
           </p>
           <p className="mt-2 text-[13px] text-muted-foreground">
-            {current.name} · {manns} Mann · {plan.guests} guests
+            {current.name} · {plan.guests} guests
           </p>
           <p className="mt-1 text-[12px] text-muted-text">
             Approx. {inr(perGuestFor(current, plan.guests))} per guest
