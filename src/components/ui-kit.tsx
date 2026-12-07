@@ -49,11 +49,13 @@ export function SectionHeader({
   title,
   subtitle,
   action,
+  as: Heading = "h2",
 }: {
   eyebrow?: string;
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  as?: "h1" | "h2";
 }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
@@ -64,7 +66,7 @@ export function SectionHeader({
             <span className="eyebrow">{eyebrow}</span>
           </div>
         )}
-        <h2 className="font-display text-[30px] leading-[1.1] sm:text-[36px]">{title}</h2>
+        <Heading className="font-display text-[30px] leading-[1.1] sm:text-[36px]">{title}</Heading>
         {subtitle && (
           <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
             {subtitle}

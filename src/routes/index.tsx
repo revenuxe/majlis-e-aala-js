@@ -1,6 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { HeroActions } from "@/components/HeroActions";
+import { CateringAreaDirectory } from "@/components/CateringAreaDirectory";
+import { CateringFAQs } from "@/components/CateringFAQs";
+import {
+  CateringOverview,
+  FeaturedCateringPackages,
+  OccasionServiceGuides,
+  CateringMenuGuide,
+} from "@/components/CateringContent";
+import { occasionPackagesUrl } from "@/lib/occasion-url";
+import { useRouter } from "@/lib/use-navigation-router";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -15,11 +25,12 @@ import {
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import heroImg from "@/assets/hero-banquet.jpg";
+import heroImg from "@/assets/hero-banquet-1280.webp";
+import mobileHeroImg from "@/assets/hero-banquet-640.webp";
 import biryaniImg from "@/assets/cat-biryani.jpg";
 import kebabImg from "@/assets/cat-kebabs.jpg";
 import weddingImg from "@/assets/editorial-wedding.jpg";
-import { categories, dishes, inr, serviceAreas, standards, testimonials } from "@/lib/data";
+import { categories, dishes, inr, standards, testimonials } from "@/lib/data";
 import { usePlan } from "@/lib/plan-store";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -57,11 +68,15 @@ export default function Home() {
       <Hero />
       <OccasionSelector />
       <QuickPlanner />
+      <CateringOverview />
+      <FeaturedCateringPackages />
+      <CateringMenuGuide />
       <HowItWorks />
+      <OccasionServiceGuides />
       <Standards />
       <BuildYourMenuCTA />
       <Testimonials />
-      <ServiceAreas />
+      <CateringAreaDirectory showOtherArea />
       <HomeFAQs />
     </main>
   );
@@ -82,7 +97,7 @@ function HowItWorks() {
     [
       "03",
       "Select a menu",
-      "Open each package to review inclusions, or build a menu dish by dish.",
+      "Open each package to review dishes, guest ranges and included services.",
     ],
     [
       "04",
@@ -173,7 +188,7 @@ function Hero() {
               eyebrow: "Majlise Aala Catering",
               title: "Halal Catering in Bangalore",
               text: "",
-              mobileImage: null,
+              mobileImage: mobileHeroImg.src,
             },
           ],
     [managedSlides],
@@ -284,10 +299,7 @@ function Hero() {
                   fetchPriority={i === 0 ? "high" : "low"}
                   decoding="async"
                   onLoad={() => setLoadedSlides((current) => new Set(current).add(heroSlideKey(s)))}
-                  className={cx(
-                    "h-full w-full object-cover transition-opacity duration-300",
-                    loadedSlides.has(heroSlideKey(s)) ? "opacity-100" : "opacity-0",
-                  )}
+                  className="h-full w-full object-cover"
                 />
               </picture>
               <div className="pointer-events-none absolute inset-0 bg-black/20 sm:bg-transparent" />
@@ -304,13 +316,8 @@ function Hero() {
               <h1 className="mt-3 font-display text-[clamp(22px,6.5vw,32px)] leading-[1.12] text-white sm:max-w-xl sm:text-balance sm:text-[54px] sm:leading-[1.06] lg:max-w-[840px] lg:text-[64px] lg:[text-wrap:wrap]">
                 <HeroTitle title={slides[index]?.title ?? "Halal Catering in Bangalore"} />
               </h1>
-              <div className="mt-3 lg:mt-5 lg:grid lg:max-w-[840px] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-4">
-                <Link
-                  href="/packages"
-                  className="hidden min-h-12 w-full items-center justify-center gap-3 rounded-[14px] bg-white px-5 text-[15px] font-semibold text-primary transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:inline-flex"
-                >
-                  View Catering Packages <ArrowRight className="h-4 w-4" />
-                </Link>
+              <div className="mt-4 space-y-3 lg:mt-5 lg:max-w-[840px]">
+                <HeroActions />
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -325,7 +332,7 @@ function Hero() {
                     onChange={(event) => setSearchQuery(event.target.value)}
                     aria-label="Search catering packages"
                     placeholder="Or search Nikah, Walima, Aqiqah..."
-                    className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
+                    className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[12px] placeholder:text-muted-foreground"
                   />
                   <button
                     type="submit"
@@ -381,7 +388,6 @@ function Hero() {
 
 function OccasionSelector() {
   const { plan, update, occasions, catalogLoading } = usePlan();
-  const navigate = useRouter();
 
   return (
     <Section>
@@ -405,13 +411,12 @@ function OccasionSelector() {
         {occasions.map((o) => {
           const selected = plan.occasion === o.id;
           return (
-            <button
+            <Link
               key={o.id}
+              href={occasionPackagesUrl(o)}
               onClick={() => {
                 update({ occasion: o.id, packageId: null, mode: "package" });
-                navigate.push(`/packages/${o.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`);
               }}
-              aria-pressed={selected}
               className={cx(
                 "group relative min-h-[222px] cursor-pointer overflow-hidden rounded-[22px] border-2 text-left shadow-card transition-all duration-300 hover:-translate-y-1 active:translate-y-0 active:scale-[0.975] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 sm:min-h-[280px] sm:rounded-[26px]",
                 selected ? "border-gold ring-2 ring-gold/60" : "border-gold/35 hover:border-gold",
@@ -438,7 +443,7 @@ function OccasionSelector() {
               <span className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-card text-foreground shadow-[0_10px_20px_rgba(18,14,9,0.28)] transition-all duration-300 group-hover:translate-x-1 group-hover:bg-primary group-hover:text-primary-foreground group-active:scale-90 sm:right-5 sm:top-5 sm:h-12 sm:w-12">
                 <ArrowRight className="h-4 w-4" />
               </span>
-            </button>
+            </Link>
           );
         })}
       </div>
@@ -744,40 +749,9 @@ function Testimonials() {
   );
 }
 
-function ServiceAreas() {
-  const [q, setQ] = useState("");
-  const filtered = serviceAreas.filter((a) => a.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <Section>
-      <SectionHeader eyebrow="Where we serve" title="Catering Across Bengaluru" />
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search your area"
-        className="mt-6 h-12 w-full max-w-sm rounded-[12px] border border-border bg-card px-4 text-[15px] outline-none focus:border-gold"
-      />
-      <div className="mt-5 flex flex-wrap gap-2">
-        {filtered.map((a) => (
-          <span
-            key={a}
-            className="rounded-full border border-border bg-card px-4 py-2 text-[13px] text-muted-foreground"
-          >
-            {a}
-          </span>
-        ))}
-        {filtered.length === 0 && (
-          <p className="text-[14px] text-muted-foreground">
-            We may still be able to help — please message our catering team.
-          </p>
-        )}
-      </div>
-    </Section>
-  );
-}
-
 function HomeFAQs() {
   const [open, setOpen] = useState<number | null>(0);
-  const faqs = [
+  const faqs: [string, string][] = [
     [
       "How early should I book catering in Bengaluru?",
       "For weddings and larger gatherings, sharing your date a few weeks in advance gives our team the best chance to reserve the right kitchen and service team. We will confirm availability after receiving your request.",
@@ -800,7 +774,7 @@ function HomeFAQs() {
     ],
     [
       "Can you accommodate vegetarian or mixed menus?",
-      "Yes. Choose a food preference while planning and tell us about any family, dietary or service preferences. Our team will guide the suitable package and final menu conversation.",
+      "Tell our team about vegetarian guests, ingredient concerns and family preferences when discussing your quotation. We will confirm what can be arranged for your selected package.",
     ],
     [
       "Do packages include service staff and buffet setup?",
@@ -827,34 +801,7 @@ function HomeFAQs() {
           title="Before you plan"
           subtitle="A few common questions from families planning a celebration."
         />
-        <div className="mt-6 divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card">
-          {faqs.map(([question, answer], index) => {
-            const expanded = open === index;
-            return (
-              <div key={question}>
-                <button
-                  type="button"
-                  onClick={() => setOpen(expanded ? null : index)}
-                  aria-expanded={expanded}
-                  className="press flex w-full items-center justify-between gap-4 px-4 py-4 text-left sm:px-5"
-                >
-                  <span className="text-[15px] font-semibold">{question}</span>
-                  <ChevronDown
-                    className={cx(
-                      "h-5 w-5 shrink-0 text-gold transition-transform",
-                      expanded && "rotate-180",
-                    )}
-                  />
-                </button>
-                {expanded && (
-                  <p className="border-t border-border bg-surface/50 px-4 py-4 text-[14px] leading-relaxed text-muted-foreground sm:px-5">
-                    {answer}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <CateringFAQs items={faqs} />
         <div className="mt-6 flex flex-col gap-3 rounded-[18px] bg-primary p-5 text-primary-foreground sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[16px] font-semibold">Ready to plan your gathering?</p>

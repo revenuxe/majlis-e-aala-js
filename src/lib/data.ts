@@ -1,3 +1,4 @@
+import { cateringAreas } from "./catering-areas";
 import biryaniImg from "@/assets/cat-biryani.jpg";
 import kebabImg from "@/assets/cat-kebabs.jpg";
 import mainsImg from "@/assets/cat-mains.jpg";
@@ -26,6 +27,7 @@ export interface Dish {
 }
 
 export interface Occasion {
+  slug?: string;
   id: string;
   name: string;
   image: string;
@@ -548,20 +550,7 @@ export const packages: CateringPackage[] = [
 
 export const packageHighlights = (p: CateringPackage) => p.sections.map((s) => s.title);
 
-export const serviceAreas = [
-  "Frazer Town",
-  "Shivajinagar",
-  "Indiranagar",
-  "Koramangala",
-  "HSR Layout",
-  "Whitefield",
-  "Hebbal",
-  "Jayanagar",
-  "Banashankari",
-  "Electronic City",
-  "Yelahanka",
-  "RT Nagar",
-];
+export const serviceAreas = cateringAreas.map((area) => area.name);
 
 export const testimonials = [
   {

@@ -11,7 +11,7 @@ const source = ts.transpileModule(
 ).outputText;
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-function setup() {
+function setup(initialCatalog = null) {
   const state = [];
   const effects = [];
   const queries = new Map();
@@ -78,7 +78,7 @@ function setup() {
   });
   const render = () => {
     cursor = 0;
-    const result = module.exports.PlanProvider({ children: null });
+    const result = module.exports.PlanProvider({ children: null, initialCatalog });
     mounted = true;
     return result.value;
   };
@@ -143,4 +143,28 @@ test("failed occasion assignments report an error instead of publishing incomple
   assert.equal(app.render().catalogLoading, false);
   assert.equal(app.render().packages.length, 0);
   assert.match(app.render().packagesError, /couldn't load/);
+});
+
+test("server catalogue renders immediately and survives a failed browser refresh", async () => {
+  const app = setup({
+    occasions: [{ id: "nikah", name: "Nikah", slug: "nikah", image: "" }],
+    packages: [
+      {
+        id: "server-package",
+        name: "Server package",
+        pricePerMann: 1000,
+        guestsPerMann: 100,
+        sections: [{ title: "Main", items: ["Biryani"] }],
+      },
+    ],
+  });
+  const initial = app.render();
+  assert.equal(initial.catalogLoading, false);
+  assert.equal(initial.occasions[0].slug, "nikah");
+  assert.equal(initial.packages[0].sections[0].items[0], "Biryani");
+  app.resolve("package_event_categories", null, { message: "Unavailable" });
+  app.resolve("package_sections");
+  app.resolve("package_section_items");
+  await flush();
+  assert.equal(app.render().packages[0].id, "server-package");
 });

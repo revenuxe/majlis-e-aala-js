@@ -200,3 +200,14 @@
     }
   }
 }
+
+/* Navigation feedback never blocks the page or delays a completed route. */
+.navigation-feedback[hidden] { display: none; }
+.navigation-progress { animation: navigation-progress 1.35s ease-in-out infinite; }
+.navigation-ring { animation: navigation-ring 1s linear infinite; }
+@keyframes navigation-progress { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+@keyframes navigation-ring { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress, .navigation-ring { animation: none; }
+  .navigation-progress { width: 100%; opacity: .75; }
+}

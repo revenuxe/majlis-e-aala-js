@@ -2,7 +2,7 @@
 import { adjacentPlanStep, normalizePlanStep, planSteps } from "@/lib/plan-navigation";
 /* eslint-disable @typescript-eslint/no-explicit-any -- booking RPC is defined in the database migration. */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/use-navigation-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -119,7 +119,9 @@ export default function PlanFlow() {
         email: plan.contact.email || user.email || "",
         ...(saved?.contact ?? {}),
       },
-      ...(saved ? { venue: { ...plan.venue, ...saved.venue } } : {}),
+      ...(saved && (!plan.venue.area || saved.venue.area === plan.venue.area)
+        ? { venue: { ...plan.venue, ...saved.venue } }
+        : {}),
     });
   };
 

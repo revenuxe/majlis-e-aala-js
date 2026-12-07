@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Home from "@/routes/index";
-import { siteUrl } from "@/lib/site-url";
+import { cateringPageSchema } from "@/lib/business-schema";
+import { StructuredData } from "@/components/StructuredData";
 
 export const metadata: Metadata = {
   title: { absolute: "Halal Catering in Bangalore | Majlis E Aala" },
@@ -31,54 +32,16 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  const base = siteUrl;
-  const schema = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "CateringBusiness",
-        "@id": `${base}/#business`,
-        name: "Majlis E Aala",
-        alternateName: "Majlise Aala",
-        url: `${base}/`,
-        logo: `${base}/brand-logo.webp`,
-        image: `${base}/brand-logo.webp`,
-        telephone: "+91-98862-85028",
-        email: "majliseaala@gmail.com",
-        priceRange: "₹₹₹",
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: "11, 4th Cross, 2nd Main Rd, Shampura",
-          addressLocality: "Bengaluru",
-          addressRegion: "Karnataka",
-          postalCode: "560045",
-          addressCountry: "IN",
-        },
-        areaServed: { "@type": "City", name: "Bengaluru" },
-        servesCuisine: ["Halal", "Indian", "Mughlai"],
-        serviceType: [
-          "Wedding catering",
-          "Nikah catering",
-          "Walima catering",
-          "Corporate catering",
-        ],
-        sameAs: ["https://wa.me/919886285028"],
-      },
-      {
-        "@type": "WebPage",
-        "@id": `${base}/#webpage`,
-        url: `${base}/`,
-        name: "Majlis E Aala",
-        publisher: { "@id": `${base}/#business` },
-        inLanguage: "en-IN",
-      },
-    ],
-  };
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+      <StructuredData
+        data={cateringPageSchema({
+          title: "Halal Catering in Bangalore",
+          description:
+            "Halal catering for weddings, Nikah, Walima, Aqiqah and corporate events in Bengaluru.",
+          path: "/",
+          service: "Halal catering in Bangalore",
+        })}
       />
       <Home />
     </>

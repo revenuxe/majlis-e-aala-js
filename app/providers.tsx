@@ -1,11 +1,19 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { PlanProvider } from "@/lib/plan-store";
+import { NavigationLoader } from "@/components/NavigationLoader";
 import { Toaster } from "@/components/ui/sonner";
+import type { PublicCatalog } from "@/lib/public-catalog";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  initialCatalog,
+}: {
+  children: ReactNode;
+  initialCatalog: PublicCatalog | null;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -21,7 +29,10 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <PlanProvider>{children}</PlanProvider>
+      <PlanProvider initialCatalog={initialCatalog}>{children}</PlanProvider>
+      <Suspense fallback={null}>
+        <NavigationLoader />
+      </Suspense>
       <Toaster />
     </QueryClientProvider>
   );

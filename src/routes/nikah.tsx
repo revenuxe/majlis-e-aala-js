@@ -1,33 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { CateringLandingHero } from "@/components/CateringLandingHero";
+
+import { useRouter } from "@/lib/use-navigation-router";
+import { CateringFAQs } from "@/components/CateringFAQs";
+import { CateringPackageCard } from "@/components/CateringPackageCard";
+import { PackageGuestCount } from "@/components/PackageGuestCount";
+import { EventPlanningContent, OccasionServiceGuides } from "@/components/CateringContent";
+import { occasionPackagesUrl } from "@/lib/occasion-url";
 import {
   ArrowRight,
   Check,
-  ChevronDown,
   ClipboardCheck,
   CookingPot,
   HeartHandshake,
   MapPin,
   Menu,
-  Minus,
-  Plus,
   Sparkles,
   UtensilsCrossed,
   Users,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import biryaniImg from "@/assets/cat-biryani.jpg";
+import { useMemo } from "react";
 import kebabImg from "@/assets/cat-kebabs.jpg";
 import weddingImg from "@/assets/editorial-wedding.jpg";
-import {
-  inr,
-  packageGuestFit,
-  packageSupportsOccasion,
-  packageGuestRange,
-  packageTotalFor,
-  type CateringPackage,
-} from "@/lib/data";
+import { packageSupportsOccasion, type CateringPackage } from "@/lib/data";
 import { usePlan } from "@/lib/plan-store";
 import { Button, SectionHeader, cx } from "@/components/ui-kit";
 
@@ -108,70 +104,42 @@ const faqs = [
 export default function NikahPage() {
   const router = useRouter();
   const { occasions, packages, plan, update } = usePlan();
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const nikah = occasions.find((item) => item.name.trim().toLowerCase() === "nikah");
   const nikahPackages = useMemo(
     () => packages.filter((item) => Boolean(nikah) && packageSupportsOccasion(item, nikah!.id)),
     [nikah, packages],
   );
-  const guestCount = Math.max(25, plan.guests || 350);
-  const riceReference = Math.max(1, Math.round((guestCount / 350) * 40));
 
-  const startPlanning = (step = 1) => {
+  const startPlanning = () => {
     update({ occasion: nikah?.id ?? plan.occasion, mode: "package" });
-    router.push(`/plan?step=${step}`);
+    router.push(nikah ? occasionPackagesUrl(nikah) : "/contact");
   };
   const choosePackage = (pkg: CateringPackage) => {
     update({
       occasion: nikah?.id ?? pkg.eventCategoryId ?? plan.occasion,
       packageId: pkg.id,
+      items: [],
       mode: "package",
       foodPreference: pkg.foodPreference ?? "mixed",
       services: pkg.includedServices ?? [],
     });
-    router.push("/plan?step=1");
+    router.push("/plan?step=6");
   };
 
   return (
     <main className="overflow-x-clip pb-8 lg:pb-0">
-      <section className="mx-auto max-w-[1280px] px-4 pt-4 sm:px-8 sm:pt-6">
-        <div className="relative isolate overflow-hidden rounded-[24px] bg-primary text-primary-foreground sm:rounded-[30px]">
-          <img
-            src={imageSrc(biryaniImg)}
-            alt="Aromatic biryani prepared for a Nikah feast"
-            className="absolute inset-0 h-full w-full object-cover opacity-45"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/80 to-primary/25" />
-          <div className="relative flex min-h-[490px] flex-col justify-end px-5 pb-7 pt-20 sm:min-h-[550px] sm:max-w-3xl sm:px-10 sm:pb-12">
-            <p className="eyebrow text-gold">Nikah Catering • Bangalore</p>
-            <h1 className="mt-3 max-w-2xl font-display text-[42px] leading-[.96] sm:text-[60px]">
-              Nikah Catering in Bangalore.
-            </h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-primary-foreground/80 sm:text-[17px]">
-              Traditional flavours, generous hospitality and thoughtfully planned Muslim wedding
-              catering for your Nikah celebration in Bangalore.
-            </p>
-            <div className="mt-6 grid gap-3 sm:flex">
-              <Button size="lg" variant="champagne" onClick={() => startPlanning()}>
-                Plan My Nikah <ArrowRight className="h-4 w-4" />
-              </Button>
-              <a
-                href="#nikah-packages"
-                className="inline-flex h-14 items-center justify-center rounded-[12px] border border-white/30 px-6 text-[16px] font-semibold transition-colors hover:bg-white/10"
-              >
-                Explore Packages
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CateringLandingHero
+        title="Nikah Catering in Bangalore"
+        occasion="nikah"
+        eyebrow="Your Nikah celebration"
+        actionHref="#nikah-packages"
+      />
 
       <Section className="pt-12">
         <SectionHeader
           eyebrow="Thoughtful hospitality"
           title="Made for the Moments That Bring Families Together."
-          subtitle="Majlis E Aala plans Nikah catering around your guest count, menu preferences and the traditional dishes your family wants to share."
+          subtitle="Traditional flavours, generous hospitality and thoughtfully planned Muslim wedding catering for your Nikah celebration in Bangalore. Majlis E Aala plans the meal around your guest count and the dishes your family wants to share."
         />
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {highlights.map((item) => (
@@ -256,23 +224,23 @@ export default function NikahPage() {
           title="Choose Your Nikah Feast"
           subtitle="Explore the current Nikah packages, from elegant essentials to a grand celebration spread."
         />
+        {nikahPackages.length > 0 && <PackageGuestCount />}
         {nikahPackages.length ? (
           <>
-            <div className="no-scrollbar -mx-5 mt-6 flex snap-x gap-4 overflow-x-auto px-5 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-3">
+            <div className="no-scrollbar -mx-5 mt-6 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 xl:grid-cols-3">
               {nikahPackages.map((pkg) => (
-                <PackageCard
+                <div
                   key={pkg.id}
-                  pkg={pkg}
-                  guests={plan.guests}
-                  expanded={expanded === pkg.id}
-                  onToggle={() => setExpanded(expanded === pkg.id ? null : pkg.id)}
-                  onChoose={() => choosePackage(pkg)}
-                />
+                  className="w-[86%] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none"
+                >
+                  <CateringPackageCard
+                    pkg={pkg}
+                    guests={plan.guests}
+                    onChoose={() => choosePackage(pkg)}
+                  />
+                </div>
               ))}
             </div>
-            <p className="mt-3 text-center text-[12px] text-muted-foreground sm:hidden">
-              Swipe to compare packages
-            </p>
           </>
         ) : (
           <div className="mt-6 rounded-[20px] border border-border bg-card p-6">
@@ -315,59 +283,7 @@ export default function NikahPage() {
         </div>
       </Section>
 
-      <Section>
-        <div className="grid gap-6 rounded-[24px] border border-border bg-card p-5 shadow-card sm:grid-cols-2 sm:p-8">
-          <div>
-            <SectionHeader
-              eyebrow="Guest count guide"
-              title={`Planning Your Nikah for ${guestCount.toLocaleString("en-IN")} Guests?`}
-              subtitle="Use this as a starting planning reference—not a final quantity."
-            />
-            <div className="mt-6 flex h-14 items-center justify-between rounded-[14px] border border-border px-2">
-              <button
-                aria-label="Decrease guest count"
-                onClick={() => update({ guests: Math.max(25, guestCount - 25) })}
-                className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <input
-                value={guestCount}
-                inputMode="numeric"
-                type="number"
-                min={25}
-                aria-label="Nikah guest count"
-                onChange={(event) =>
-                  update({ guests: Math.max(0, Number(event.target.value) || 0) })
-                }
-                className="w-24 bg-transparent text-center text-[18px] font-semibold outline-none"
-              />
-              <button
-                aria-label="Increase guest count"
-                onClick={() => update({ guests: guestCount + 25 })}
-                className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-          <div className="rounded-[20px] bg-surface p-5">
-            <p className="text-[13px] font-semibold">Traditional bulk reference</p>
-            <p className="mt-4 font-display text-[33px]">~{riceReference} kg raw rice</p>
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              Planning reference for {guestCount.toLocaleString("en-IN")} guests. One mann is
-              commonly used as a traditional bulk quantity reference of approximately 40 kg.
-            </p>
-            <p className="mt-4 text-[12px] leading-relaxed text-muted-foreground">
-              Final quantity depends on adults and children, starters, other rice dishes, menu size,
-              portions and meat quantity. We confirm it with your complete menu.
-            </p>
-            <Button variant="outline" className="mt-5" onClick={() => startPlanning()}>
-              Plan My Guest Count
-            </Button>
-          </div>
-        </div>
-      </Section>
+      <EventPlanningContent kind="nikah" />
 
       <Section>
         <SectionHeader
@@ -386,7 +302,7 @@ export default function NikahPage() {
           ))}
         </div>
         <Button className="mt-6" onClick={() => startPlanning()}>
-          Create My Menu <ArrowRight className="h-4 w-4" />
+          Explore Packages <ArrowRight className="h-4 w-4" />
         </Button>
       </Section>
 
@@ -455,7 +371,7 @@ export default function NikahPage() {
             {[
               ["Share Your Details", "Date, venue and guest count."],
               ["Choose Your Package", "Pick a starting menu."],
-              ["Customise", "Adjust dishes and requirements."],
+              ["Send your request", "Share contact and venue details."],
               ["Celebrate", "We coordinate the catering."],
             ].map(([title, copy], index) => (
               <li key={title}>
@@ -519,32 +435,10 @@ export default function NikahPage() {
 
       <Section>
         <SectionHeader eyebrow="Helpful answers" title="Nikah Catering FAQs" />
-        <div className="mt-6 divide-y overflow-hidden rounded-[20px] border border-border bg-card">
-          {faqs.map(([question, answer], index) => (
-            <div key={question}>
-              <button
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold"
-                onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                aria-expanded={openFaq === index}
-              >
-                <span>{question}</span>
-                <ChevronDown
-                  className={cx(
-                    "h-4 w-4 shrink-0 text-gold transition-transform",
-                    openFaq === index && "rotate-180",
-                  )}
-                />
-              </button>
-              {openFaq === index && (
-                <p className="border-t border-border px-5 py-4 text-[14px] leading-relaxed text-muted-foreground">
-                  {answer}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
+        <CateringFAQs items={faqs} />
       </Section>
 
+      <OccasionServiceGuides exclude="nikah" />
       <Section className="pb-8">
         <div className="rounded-[26px] bg-primary p-7 text-center text-primary-foreground sm:p-11">
           <p className="eyebrow text-gold">Nikah catering in Bangalore</p>
@@ -587,96 +481,5 @@ function Section({
     <section id={id} className={`mx-auto max-w-[1280px] px-5 py-12 sm:px-8 sm:py-16 ${className}`}>
       {children}
     </section>
-  );
-}
-
-function PackageCard({
-  pkg,
-  guests,
-  expanded,
-  onToggle,
-  onChoose,
-}: {
-  pkg: CateringPackage;
-  guests: number;
-  expanded: boolean;
-  onToggle: () => void;
-  onChoose: () => void;
-}) {
-  const highlights = pkg.sections.flatMap((section) => section.items).slice(0, 4);
-  const fit = packageGuestFit(pkg, guests);
-  return (
-    <article
-      className={cx(
-        "w-[84vw] max-w-[360px] shrink-0 snap-center rounded-[22px] border bg-card p-5 shadow-card sm:w-auto sm:max-w-none",
-        pkg.signature && "border-gold bg-champagne/20",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-display text-[30px] leading-none">{pkg.name}</h3>
-          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-            {pkg.tagline || "A thoughtfully planned Nikah spread."}
-          </p>
-        </div>
-        {pkg.signature && (
-          <span className="rounded-full bg-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-primary">
-            Popular
-          </span>
-        )}
-      </div>
-      <div className="mt-4 rounded-[14px] bg-surface p-4">
-        <p className="text-[22px] font-bold leading-none">{inr(packageTotalFor(pkg, guests))}</p>
-        <p className="mt-1 text-[12px] text-muted-foreground">
-          Estimate for {guests.toLocaleString("en-IN")} guests · package serves{" "}
-          {packageGuestRange(pkg)}
-        </p>
-      </div>
-      {fit !== "within" && (
-        <p className="mt-3 rounded-[12px] border border-gold/35 bg-champagne/30 px-3 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
-          <span className="font-semibold text-foreground">Tailored estimate. </span>
-          {fit === "below"
-            ? "Some inclusions or quantities may change for a smaller guest count. Our catering expert will confirm the final menu and price with you."
-            : "Final quantities and price for the larger guest count will be confirmed with our catering expert."}
-        </p>
-      )}
-      <div className="mt-5 rounded-[16px] bg-surface p-4">
-        <p className="text-[11px] font-bold uppercase tracking-[.14em] text-gold">
-          Menu highlights
-        </p>
-        <p className="mt-2 text-[14px] leading-relaxed">
-          {highlights.length
-            ? highlights.join(" · ")
-            : "Menu details available with our catering team."}
-        </p>
-      </div>
-      {pkg.sections.length > 0 && (
-        <div className="mt-4 overflow-hidden rounded-[15px] border border-border">
-          <button
-            onClick={onToggle}
-            aria-expanded={expanded}
-            className="flex w-full items-center justify-between px-4 py-3 text-[14px] font-semibold"
-          >
-            View Full Menu{" "}
-            <ChevronDown className={cx("h-4 w-4 transition-transform", expanded && "rotate-180")} />
-          </button>
-          {expanded && (
-            <div className="border-t border-border bg-surface/50 p-4">
-              {pkg.sections.map((section) => (
-                <div className="mb-3 last:mb-0" key={section.title}>
-                  <p className="text-[12px] font-semibold">{section.title}</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                    {section.items.length ? section.items.join(" · ") : "Included in this package"}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      <Button full className="mt-5" onClick={onChoose}>
-        Choose This Package <ArrowRight className="h-4 w-4" />
-      </Button>
-    </article>
   );
 }

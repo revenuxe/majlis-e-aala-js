@@ -1,5 +1,6 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import { Button, SectionHeader } from "@/components/ui-kit";
+import { business, businessMapsUrl } from "@/lib/business";
 
 const phone = "+919886285028";
 
@@ -7,6 +8,7 @@ export default function ContactPage() {
   return (
     <main className="mx-auto max-w-[860px] px-5 py-10 sm:px-8">
       <SectionHeader
+        as="h1"
         eyebrow="We’re here to help"
         title="Contact Majlise Aala"
         subtitle="Tell us about your occasion, guest count, and preferred date. Our catering team will guide you from menu to service."
@@ -33,9 +35,9 @@ export default function ContactPage() {
         <MapPin className="h-5 w-5 text-gold" />
         <h2 className="mt-4 font-display text-[27px]">Catering across Bengaluru</h2>
         <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-muted-foreground">
-          Visit us at 11, 4th Cross, 2nd Main Rd, Shampura, Bengaluru, Karnataka 560045. We cater
-          for Nikah, Walima, Aqiqah, weddings, corporate events, and private gatherings. Share your
-          venue area and pincode when you contact us so we can plan service and delivery accurately.
+          Find us at {business.address}. We cater for Nikah, Walima, Aqiqah, weddings, corporate
+          events, and private gatherings. Share your venue area and pincode when you contact us so
+          we can plan service and delivery accurately.
         </p>
         <a
           href={`https://wa.me/${phone}`}
@@ -46,6 +48,14 @@ export default function ContactPage() {
           <Button>
             <img src="/whatsapp.svg" alt="" className="h-4 w-4" /> Chat on WhatsApp
           </Button>
+        </a>
+        <a
+          href={businessMapsUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-[14px] font-semibold sm:w-auto"
+        >
+          Get directions <MapPin size={16} />
         </a>
       </section>
     </main>

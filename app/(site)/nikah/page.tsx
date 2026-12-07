@@ -1,3 +1,4 @@
+import { CateringServiceSchema } from "@/components/CateringServiceSchema";
 import type { Metadata } from "next";
 import NikahPage from "@/routes/nikah";
 
@@ -13,5 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <NikahPage />;
+  return (
+    <>
+      <CateringServiceSchema kind="nikah" />
+      <NikahPage />
+    </>
+  );
 }

@@ -1,3 +1,4 @@
+import { CateringServiceSchema } from "@/components/CateringServiceSchema";
 import { publicPageMetadata } from "@/lib/seo";
 import { OccasionLanding } from "@/routes/occasion-landing";
 export const metadata = publicPageMetadata({
@@ -7,5 +8,10 @@ export const metadata = publicPageMetadata({
   path: "/corporate-events",
 });
 export default function Page() {
-  return <OccasionLanding kind="corporate" />;
+  return (
+    <>
+      <CateringServiceSchema kind="corporate" />
+      <OccasionLanding kind="corporate" />
+    </>
+  );
 }

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { occasionPackagesUrl, occasionSlug } from "@/lib/occasion-url";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/use-navigation-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Search, Sparkles } from "lucide-react";
 import {
@@ -88,7 +90,7 @@ export default function PackagesPage() {
 
   const categorySlug = pathname.split("/")[2] ?? null;
   const occasion = categorySlug
-    ? occasions.find((item) => item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === categorySlug)
+    ? occasions.find((item) => occasionSlug(item) === categorySlug)
     : null;
   const viewingPackages = searchParams.get("view") === "packages";
   const searchQuery = searchParams.get("q")?.trim() ?? "";
@@ -111,6 +113,7 @@ export default function PackagesPage() {
         </button>
         <SectionHeader
           eyebrow="Package search"
+          as="h1"
           title={`Results for “${searchQuery}”`}
           subtitle={
             matchingPackages.length
@@ -166,16 +169,17 @@ export default function PackagesPage() {
       <main className="mx-auto max-w-[860px] px-5 py-8 pb-32 sm:px-8">
         <SectionHeader
           eyebrow="Easiest way to plan"
+          as="h1"
           title="Choose your event"
           subtitle="Select an occasion first, then we’ll show packages designed for it."
         />
         <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {occasions.map((item) => (
-            <button
+            <Link
               key={item.id}
+              href={occasionPackagesUrl(item)}
               onClick={() => {
                 update({ occasion: item.id, packageId: null, mode: "package" });
-                navigate.push(`/packages/${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`);
               }}
               className="group relative min-h-[222px] cursor-pointer overflow-hidden rounded-[22px] border-2 border-card text-left shadow-[0_14px_30px_rgba(55,42,25,0.18)] transition-all duration-300 hover:-translate-y-1.5 hover:border-gold hover:shadow-[0_24px_42px_rgba(55,42,25,0.28)] active:translate-y-0 active:scale-[0.975] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 sm:min-h-[280px] sm:rounded-[26px]"
             >
@@ -202,7 +206,7 @@ export default function PackagesPage() {
               <span className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-card text-foreground shadow-[0_10px_20px_rgba(18,14,9,0.28)] transition-all duration-300 group-hover:translate-x-1 group-hover:bg-primary group-hover:text-primary-foreground group-active:scale-90 sm:right-5 sm:top-5 sm:h-12 sm:w-12">
                 <ArrowRight className="h-4 w-4" />
               </span>
-            </button>
+            </Link>
           ))}
         </div>
       </main>
@@ -218,19 +222,20 @@ export default function PackagesPage() {
 
   if (!viewingPackages) {
     return (
-      <main className="mx-auto max-w-[620px] px-5 py-8 pb-32 sm:px-8">
+      <main className="mx-auto max-w-[620px] px-5 pb-[calc(120px+env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pt-8">
         <button
           onClick={() => navigate.push("/packages")}
           className="press text-[13px] font-semibold text-gold"
         >
           ← Change event
         </button>
-        <SectionHeader
-          eyebrow={occasion.name}
-          title={`Plan your ${occasion.name}`}
-          subtitle="Choose your event date and guest count to explore matching packages."
-        />
-        <div className="mt-7 rounded-[20px] border border-border bg-card p-5 shadow-card">
+        <h1 className="mt-2 font-display text-[28px] leading-tight sm:text-[36px]">
+          Plan your {occasion.name}
+        </h1>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground sm:text-[15px]">
+          Choose a date and guest count to explore packages.
+        </p>
+        <div className="mt-4 rounded-[20px] border border-border bg-card p-4 shadow-card sm:mt-6 sm:p-5">
           <label className="block" htmlFor="package-event-date">
             <span className="eyebrow">Event date</span>
             <input
@@ -238,15 +243,13 @@ export default function PackagesPage() {
               type="date"
               value={plan.date}
               onChange={(event) => update({ date: event.target.value })}
-              className="mt-3 h-14 w-full min-w-0 rounded-[16px] border border-border bg-card px-4 text-[16px] outline-none focus:border-gold"
+              className="mt-2 h-12 w-full min-w-0 rounded-[14px] border border-border bg-card px-4 text-[16px] outline-none focus:border-gold sm:h-14"
             />
           </label>
-          <p className="mt-2 text-[12px] text-muted-foreground">
-            Not decided yet? You can add the date when booking.
-          </p>
-          <div className="mt-6 border-t border-border pt-6">
+          <p className="mt-2 text-[12px] text-muted-foreground">Date undecided? Add it later.</p>
+          <div className="mt-4 border-t border-border pt-4 sm:mt-6 sm:pt-6">
             <p className="eyebrow">Guest count</p>
-            <div className="mt-3 grid h-[70px] grid-cols-[64px_minmax(0,1fr)_64px] items-center rounded-[16px] border border-border bg-card">
+            <div className="mt-2 grid h-14 grid-cols-[48px_minmax(0,1fr)_48px] items-center rounded-[14px] border border-border bg-card sm:h-[70px] sm:grid-cols-[64px_minmax(0,1fr)_64px]">
               <button
                 type="button"
                 aria-label="Decrease guest count"
@@ -280,7 +283,7 @@ export default function PackagesPage() {
                 +
               </button>
             </div>
-            <div className="mt-4 grid grid-cols-5 gap-2">
+            <div className="mt-3 grid grid-cols-5 gap-2">
               {[50, 100, 200, 300, 500].map((count) => (
                 <button
                   key={count}
@@ -301,11 +304,43 @@ export default function PackagesPage() {
           <Button
             size="lg"
             full
-            className="mt-6"
+            className="mt-4 h-12 sm:mt-6 sm:h-14"
             onClick={() => navigate.push(`/packages/${categorySlug}?view=packages`)}
           >
             View {occasion.name} packages <ArrowRight className="h-4 w-4" />
           </Button>
+          <details className="mt-4 border-t border-border pt-3">
+            <summary className="cursor-pointer text-[13px] font-semibold">
+              Preview {occasion.name} packages & menus
+            </summary>
+            <div className="mt-4 space-y-4">
+              {eventPackages.map((pkg) => (
+                <article key={pkg.id} className="rounded-xl border border-border p-3">
+                  <h2 className="font-display text-[23px]">{pkg.name}</h2>
+                  <p className="mt-1 text-[13px] text-muted-foreground">{pkg.tagline}</p>
+                  <p className="mt-2 text-[14px] font-semibold">
+                    {inr(pkg.pricePerMann)} · includes {packageGuestRange(pkg)}
+                  </p>
+                  {pkg.sections.map((section, index) => (
+                    <div key={`${section.title}-${index}`} className="mt-3">
+                      <h3 className="text-[13px] font-semibold">{section.title}</h3>
+                      <p className="mt-1 text-[13px] text-muted-foreground">
+                        {section.items.join(", ")}
+                      </p>
+                    </div>
+                  ))}
+                  {!!pkg.includedServices?.length && (
+                    <p className="mt-3 text-[13px]">Includes: {pkg.includedServices.join(", ")}</p>
+                  )}
+                </article>
+              ))}
+              {!eventPackages.length && (
+                <p className="text-[13px] text-muted-foreground">
+                  Our team can help you find a package for this event.
+                </p>
+              )}
+            </div>
+          </details>
         </div>
       </main>
     );

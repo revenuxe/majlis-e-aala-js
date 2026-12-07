@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PackagesPage from "@/routes/packages";
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Halal Catering Packages in Bangalore",
   description:

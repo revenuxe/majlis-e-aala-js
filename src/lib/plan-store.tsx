@@ -1,4 +1,5 @@
 "use client";
+import type { PublicCatalog } from "./public-catalog";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase custom tables are migrated ahead of generated types. */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,12 +91,22 @@ export function recommendedTrays(guests: number, serves = "Serves 5") {
   return Math.max(1, Math.ceil(guests / servingsPerUnit(serves)));
 }
 
-export function PlanProvider({ children }: { children: ReactNode }) {
+export function PlanProvider({
+  children,
+  initialCatalog = null,
+}: {
+  children: ReactNode;
+  initialCatalog?: PublicCatalog | null;
+}) {
   const [plan, setPlan] = useState<PlanState>(initialState);
   const [catalogDishes, setCatalogDishes] = useState<Dish[]>([]);
-  const [catalogPackages, setCatalogPackages] = useState<CateringPackage[]>([]);
-  const [catalogOccasions, setCatalogOccasions] = useState<Occasion[]>([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogPackages, setCatalogPackages] = useState<CateringPackage[]>(
+    initialCatalog?.packages ?? [],
+  );
+  const [catalogOccasions, setCatalogOccasions] = useState<Occasion[]>(
+    initialCatalog?.occasions ?? [],
+  );
+  const [catalogLoading, setCatalogLoading] = useState(!initialCatalog);
   const [packagesError, setPackagesError] = useState<string | null>(null);
   const [bookings, setBookings] = useState<BookingSummary[]>([]);
   const [addOns, setAddOns] = useState<CateringAddOn[]>([]);
@@ -184,14 +195,16 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       const savedPlan = draft?.plan as Partial<PlanState> | undefined;
       setPlan((current) => ({
         ...current,
-        ...savedPlan,
+        ...(!current.packageId ? savedPlan : {}),
         contact: {
           ...current.contact,
           ...savedPlan?.contact,
           ...profile?.contact,
           email: profile?.contact?.email || current.contact.email || user.email || "",
         },
-        venue: { ...current.venue, ...savedPlan?.venue, ...profile?.venue },
+        venue: current.venue.area
+          ? current.venue
+          : { ...current.venue, ...savedPlan?.venue, ...profile?.venue },
       }));
     })();
     return () => {
@@ -209,12 +222,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         occasions?: Occasion[];
       };
       if (cached.dishes?.length) setCatalogDishes(cached.dishes);
-      if (cached.packages?.length) setCatalogPackages(cached.packages);
-      if (cached.occasions?.length) setCatalogOccasions(cached.occasions);
+      if (!initialCatalog && cached.packages?.length) setCatalogPackages(cached.packages);
+      if (!initialCatalog && cached.occasions?.length) setCatalogOccasions(cached.occasions);
     } catch {
       /* cache is optional */
     }
-  }, []);
+  }, [initialCatalog]);
 
   useEffect(() => {
     void (async () => {
@@ -227,7 +240,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           .order("sort_order");
         const itemsRequest = supabase.from("menu_items").select("*").order("sort_order");
         const packagesRequest = Promise.resolve(
-          supabase.from("packages").select("*").order("price_per_mann").order("name"),
+          supabase
+            .from("packages")
+            .select("*")
+            .eq("is_active", true)
+            .order("price_per_mann")
+            .order("name"),
         );
         const packageEventCategoriesRequest = (supabase as any)
           .from("package_event_categories")
@@ -237,7 +255,11 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           .from("package_section_items")
           .select("*")
           .order("sort_order");
-        const occasionsRequest = supabase.from("event_categories").select("*").order("sort_order");
+        const occasionsRequest = supabase
+          .from("event_categories")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order");
         const addOnsRequest = (supabase as any)
           .from("add_ons")
           .select("*")
@@ -250,6 +272,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
               result.data.map((category) => ({
                 id: category.id,
                 name: category.name,
+                slug: category.slug,
                 image: category.image_url || "",
               })),
             );

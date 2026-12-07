@@ -1,28 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  ClipboardCheck,
-  CookingPot,
-  MapPin,
-  Sparkles,
-  Users,
-} from "lucide-react";
-import { useMemo, useState } from "react";
-import biryaniImg from "@/assets/cat-biryani.jpg";
-import kebabImg from "@/assets/cat-kebabs.jpg";
-import mainsImg from "@/assets/cat-mains.jpg";
-import {
-  inr,
-  packageGuestFit,
-  packageSupportsOccasion,
-  packageGuestRange,
-  packageTotalFor,
-  type CateringPackage,
-} from "@/lib/data";
+import { CateringLandingHero } from "@/components/CateringLandingHero";
+
+import { useRouter } from "@/lib/use-navigation-router";
+import { CateringFAQs } from "@/components/CateringFAQs";
+import { CateringPackageCard } from "@/components/CateringPackageCard";
+import { PackageGuestCount } from "@/components/PackageGuestCount";
+import { EventPlanningContent, OccasionServiceGuides } from "@/components/CateringContent";
+import { occasionPackagesUrl } from "@/lib/occasion-url";
+import { ArrowRight, Check, MapPin } from "lucide-react";
+import { useMemo } from "react";
+import { packageSupportsOccasion, type CateringPackage } from "@/lib/data";
 import { usePlan } from "@/lib/plan-store";
 import { Button, SectionHeader, cx } from "@/components/ui-kit";
 
@@ -42,8 +30,6 @@ type Content = {
   customTitle: string;
   custom: string;
   faq: readonly [string, string][];
-  image: string | { src: string };
-  imageAlt: string;
 };
 
 const content: Record<OccasionKind, Content> = {
@@ -86,8 +72,6 @@ const content: Record<OccasionKind, Content> = {
         "Start the planning flow or contact the team on WhatsApp with your date, venue area and guest count.",
       ],
     ],
-    image: biryaniImg,
-    imageAlt: "Biryani for a Walima catering celebration in Bangalore",
   },
   aqiqah: {
     eventName: "Aqiqah",
@@ -128,8 +112,6 @@ const content: Record<OccasionKind, Content> = {
         "Start planning online or message the catering team with your venue area, pincode, date and estimated guest count.",
       ],
     ],
-    image: mainsImg,
-    imageAlt: "Family-style food for an Aqiqah catering gathering in Bangalore",
   },
   corporate: {
     eventName: "Corporate Events",
@@ -170,21 +152,13 @@ const content: Record<OccasionKind, Content> = {
         "Provide the event date, Bengaluru venue area, pincode, guest count and preferred meal format through the planning flow or WhatsApp.",
       ],
     ],
-    image: kebabImg,
-    imageAlt: "Catering food for a corporate event in Bangalore",
   },
 };
-
-function imageSrc(asset: string | { src: string }) {
-  return typeof asset === "string" ? asset : asset.src;
-}
 
 export function OccasionLanding({ kind }: { kind: OccasionKind }) {
   const copy = content[kind];
   const router = useRouter();
   const { occasions, packages, plan, update } = usePlan();
-  const [openPackage, setOpenPackage] = useState<string | null>(null);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const occasion = occasions.find(
     (item) => item.name.trim().toLowerCase() === copy.eventName.toLowerCase(),
   );
@@ -199,46 +173,28 @@ export function OccasionLanding({ kind }: { kind: OccasionKind }) {
       ...(pkg
         ? {
             packageId: pkg.id,
+            items: [],
             foodPreference: pkg.foodPreference ?? "mixed",
             services: pkg.includedServices ?? [],
           }
         : {}),
     });
-    router.push("/plan?step=1");
+    router.push(
+      pkg
+        ? "/plan?step=6"
+        : occasion
+          ? occasionPackagesUrl(occasion)
+          : `/contact?event=${encodeURIComponent(copy.eventName)}`,
+    );
   };
   return (
     <main className="overflow-x-clip">
-      <section className="mx-auto max-w-[1280px] px-4 pt-4 sm:px-8 sm:pt-6">
-        <div className="relative isolate overflow-hidden rounded-[24px] bg-primary text-primary-foreground sm:rounded-[30px]">
-          <img
-            src={imageSrc(copy.image)}
-            alt={copy.imageAlt}
-            className="absolute inset-0 h-full w-full object-cover opacity-40"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/80 to-primary/25" />
-          <div className="relative flex min-h-[460px] flex-col justify-end px-5 pb-7 pt-20 sm:min-h-[530px] sm:max-w-3xl sm:px-10 sm:pb-12">
-            <p className="eyebrow text-gold">{copy.eyebrow}</p>
-            <h1 className="mt-3 font-display text-[42px] leading-[.96] sm:text-[60px]">
-              {copy.h1}
-            </h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-primary-foreground/80 sm:text-[17px]">
-              Flexible catering packages, menu planning and food options shaped around your event.
-            </p>
-            <div className="mt-6 grid gap-3 sm:flex">
-              <Button size="lg" variant="champagne" onClick={() => planEvent()}>
-                Plan My {copy.eventName.replace(" Events", " Event")}{" "}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <a
-                href="#packages"
-                className="inline-flex h-14 items-center justify-center rounded-[12px] border border-white/30 px-6 text-[16px] font-semibold"
-              >
-                Explore Packages
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CateringLandingHero
+        title={copy.h1.replace(/\.$/, "")}
+        occasion={kind}
+        eyebrow={copy.eyebrow}
+        actionHref="#packages"
+      />
       <Section>
         <SectionHeader eyebrow={copy.searchName} title={copy.introTitle} subtitle={copy.intro} />
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -268,45 +224,26 @@ export function OccasionLanding({ kind }: { kind: OccasionKind }) {
           </div>
         </div>
       </Section>
-      <Section>
-        <SectionHeader
-          eyebrow="Planning matters"
-          title={copy.planningTitle}
-          subtitle={copy.planning}
-        />
-        <div className="mt-6 grid grid-cols-3 gap-3">
-          {[
-            [Users, "Guests"],
-            [ClipboardCheck, "Menu"],
-            [CookingPot, "Service"],
-          ].map(([Icon, title]) => {
-            const Visual = Icon as typeof Users;
-            return (
-              <div className="rounded-[18px] border border-border bg-card p-4" key={String(title)}>
-                <Visual className="h-5 w-5 text-gold" />
-                <p className="mt-5 text-[14px] font-semibold">{title as string}</p>
-              </div>
-            );
-          })}
-        </div>
-      </Section>
       <Section id="packages" className="scroll-mt-6">
         <SectionHeader
           eyebrow={`${copy.eventName} packages`}
           title="Explore Current Catering Packages"
           subtitle="Open a package to see its menu sections, then choose it as the starting point for your event."
         />
+        {eventPackages.length > 0 && <PackageGuestCount />}
         {eventPackages.length ? (
-          <div className="no-scrollbar -mx-5 mt-6 flex snap-x gap-4 overflow-x-auto px-5 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-3">
+          <div className="no-scrollbar -mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 items-stretch gap-3 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 xl:grid-cols-3">
             {eventPackages.map((pkg) => (
-              <Package
+              <div
                 key={pkg.id}
-                pkg={pkg}
-                guests={plan.guests}
-                open={openPackage === pkg.id}
-                onToggle={() => setOpenPackage(openPackage === pkg.id ? null : pkg.id)}
-                onChoose={() => planEvent(pkg)}
-              />
+                className="w-[86%] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none"
+              >
+                <CateringPackageCard
+                  pkg={pkg}
+                  guests={plan.guests}
+                  onChoose={() => planEvent(pkg)}
+                />
+              </div>
             ))}
           </div>
         ) : (
@@ -361,7 +298,7 @@ export function OccasionLanding({ kind }: { kind: OccasionKind }) {
           ))}
         </div>
         <Button className="mt-6" onClick={() => planEvent()}>
-          Create My Menu <ArrowRight className="h-4 w-4" />
+          Discuss My Menu <ArrowRight className="h-4 w-4" />
         </Button>
       </Section>
       <Section className="py-5">
@@ -371,7 +308,7 @@ export function OccasionLanding({ kind }: { kind: OccasionKind }) {
             {[
               ["Share details", "Date, venue and guest count."],
               ["Explore packages", "Pick a suitable menu."],
-              ["Customise", "Discuss requirements."],
+              ["Send your request", "Share contact and venue details."],
               ["Confirm", "Finalise your catering plan."],
             ].map(([title, detail], index) => (
               <li key={title}>
@@ -383,32 +320,10 @@ export function OccasionLanding({ kind }: { kind: OccasionKind }) {
           </ol>
         </div>
       </Section>
+      <EventPlanningContent kind={kind} />
       <Section>
         <SectionHeader eyebrow="Helpful answers" title={`${copy.eventName} Catering FAQs`} />
-        <div className="mt-6 divide-y overflow-hidden rounded-[20px] border border-border bg-card">
-          {copy.faq.map(([question, answer], index) => (
-            <div key={question}>
-              <button
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold"
-                onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                aria-expanded={openFaq === index}
-              >
-                <span>{question}</span>
-                <ChevronDown
-                  className={cx(
-                    "h-4 w-4 shrink-0 text-gold transition-transform",
-                    openFaq === index && "rotate-180",
-                  )}
-                />
-              </button>
-              {openFaq === index && (
-                <p className="border-t border-border px-5 py-4 text-[14px] leading-relaxed text-muted-foreground">
-                  {answer}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
+        <CateringFAQs items={copy.faq} />
       </Section>
       <Section className="pb-12">
         <div className="rounded-[26px] bg-primary p-7 text-center text-primary-foreground sm:p-11">
@@ -425,6 +340,7 @@ export function OccasionLanding({ kind }: { kind: OccasionKind }) {
           </Button>
         </div>
       </Section>
+      <OccasionServiceGuides exclude={kind} />
     </main>
   );
 }
@@ -442,87 +358,5 @@ function Section({
     <section id={id} className={`mx-auto max-w-[1280px] px-5 py-12 sm:px-8 sm:py-16 ${className}`}>
       {children}
     </section>
-  );
-}
-
-function Package({
-  pkg,
-  guests,
-  open,
-  onToggle,
-  onChoose,
-}: {
-  pkg: CateringPackage;
-  guests: number;
-  open: boolean;
-  onToggle: () => void;
-  onChoose: () => void;
-}) {
-  const highlights = pkg.sections.flatMap((section) => section.items).slice(0, 4);
-  const fit = packageGuestFit(pkg, guests);
-  return (
-    <article
-      className={cx(
-        "w-[84vw] max-w-[360px] shrink-0 snap-center rounded-[22px] border bg-card p-5 shadow-card sm:w-auto sm:max-w-none",
-        pkg.signature && "border-gold bg-champagne/20",
-      )}
-    >
-      <h3 className="font-display text-[30px] leading-none">{pkg.name}</h3>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-        {pkg.tagline || "A thoughtfully planned catering menu."}
-      </p>
-      <div className="mt-4 rounded-[14px] bg-surface p-4">
-        <p className="text-[22px] font-bold leading-none">{inr(packageTotalFor(pkg, guests))}</p>
-        <p className="mt-1 text-[12px] text-muted-foreground">
-          Estimate for {guests.toLocaleString("en-IN")} guests · package serves{" "}
-          {packageGuestRange(pkg)}
-        </p>
-      </div>
-      {fit !== "within" && (
-        <p className="mt-3 rounded-[12px] border border-gold/35 bg-champagne/30 px-3 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
-          <span className="font-semibold text-foreground">Tailored estimate. </span>
-          {fit === "below"
-            ? "Some inclusions or quantities may change for a smaller guest count. Our catering expert will confirm the final menu and price with you."
-            : "Final quantities and price for the larger guest count will be confirmed with our catering expert."}
-        </p>
-      )}
-      <div className="mt-5 rounded-[16px] bg-surface p-4">
-        <p className="text-[11px] font-bold uppercase tracking-[.14em] text-gold">
-          Menu highlights
-        </p>
-        <p className="mt-2 text-[14px] leading-relaxed">
-          {highlights.length
-            ? highlights.join(" · ")
-            : "Menu details available with our catering team."}
-        </p>
-      </div>
-      {pkg.sections.length > 0 && (
-        <div className="mt-4 overflow-hidden rounded-[15px] border border-border">
-          <button
-            onClick={onToggle}
-            aria-expanded={open}
-            className="flex w-full items-center justify-between px-4 py-3 text-[14px] font-semibold"
-          >
-            View Full Menu{" "}
-            <ChevronDown className={cx("h-4 w-4 transition-transform", open && "rotate-180")} />
-          </button>
-          {open && (
-            <div className="border-t border-border bg-surface/50 p-4">
-              {pkg.sections.map((section) => (
-                <div className="mb-3 last:mb-0" key={section.title}>
-                  <p className="text-[12px] font-semibold">{section.title}</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                    {section.items.length ? section.items.join(" · ") : "Included in this package"}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      <Button full className="mt-5" onClick={onChoose}>
-        Choose This Package <ArrowRight className="h-4 w-4" />
-      </Button>
-    </article>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "./providers";
 import { siteUrl } from "@/lib/site-url";
+import { getPublicCatalog } from "@/lib/public-catalog";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,11 +18,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#FAF8F3", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const initialCatalog = await getPublicCatalog().catch(() => null);
   return (
     <html lang="en-IN">
       <body>
-        <Providers>{children}</Providers>
+        <Providers initialCatalog={initialCatalog}>{children}</Providers>
       </body>
     </html>
   );

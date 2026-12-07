@@ -1,0 +1,97 @@
+{
+  "purpose": "AI-generated illustrative event imagery",
+  "images": {
+    "nikah": [
+      {
+        "file": "nikah-320.webp",
+        "width": 320,
+        "height": 240,
+        "bytes": 15352,
+        "quality": 70
+      },
+      {
+        "file": "nikah-640.webp",
+        "width": 640,
+        "height": 480,
+        "bytes": 44894,
+        "quality": 66
+      },
+      {
+        "file": "nikah-1280.webp",
+        "width": 1280,
+        "height": 960,
+        "bytes": 117312,
+        "quality": 62
+      }
+    ],
+    "walima": [
+      {
+        "file": "walima-320.webp",
+        "width": 320,
+        "height": 240,
+        "bytes": 16248,
+        "quality": 66
+      },
+      {
+        "file": "walima-640.webp",
+        "width": 640,
+        "height": 480,
+        "bytes": 44242,
+        "quality": 58
+      },
+      {
+        "file": "walima-1280.webp",
+        "width": 1280,
+        "height": 960,
+        "bytes": 117338,
+        "quality": 58
+      }
+    ],
+    "aqiqah": [
+      {
+        "file": "aqiqah-320.webp",
+        "width": 320,
+        "height": 240,
+        "bytes": 15626,
+        "quality": 62
+      },
+      {
+        "file": "aqiqah-640.webp",
+        "width": 640,
+        "height": 480,
+        "bytes": 44368,
+        "quality": 54
+      },
+      {
+        "file": "aqiqah-1280.webp",
+        "width": 1280,
+        "height": 960,
+        "bytes": 122140,
+        "quality": 50
+      }
+    ],
+    "corporate": [
+      {
+        "file": "corporate-320.webp",
+        "width": 320,
+        "height": 240,
+        "bytes": 16004,
+        "quality": 62
+      },
+      {
+        "file": "corporate-640.webp",
+        "width": 640,
+        "height": 480,
+        "bytes": 43416,
+        "quality": 58
+      },
+      {
+        "file": "corporate-1280.webp",
+        "width": 1280,
+        "height": 960,
+        "bytes": 118348,
+        "quality": 66
+      }
+    ]
+  }
+}
