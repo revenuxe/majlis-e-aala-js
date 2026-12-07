@@ -309,15 +309,15 @@ function Hero() {
 
           {/* Minimal editorial copy */}
           <div className="absolute inset-x-0 bottom-0 p-5 sm:p-9 lg:p-12">
-            <div className="max-w-xl lg:max-w-[900px]">
+            <div className="max-w-xl lg:max-w-[1100px]">
               <span className="eyebrow block" style={{ color: "var(--gold)" }}>
                 Majlise Aala Catering
               </span>
               <h1 className="mt-3 font-display text-[clamp(22px,6.5vw,32px)] leading-[1.12] text-white sm:max-w-xl sm:text-balance sm:text-[54px] sm:leading-[1.06] lg:max-w-[840px] lg:text-[64px] lg:[text-wrap:wrap]">
                 <HeroTitle title={slides[index]?.title ?? "Halal Catering in Bangalore"} />
               </h1>
-              <div className="mt-4 space-y-3 lg:mt-5 lg:max-w-[840px]">
-                <HeroActions />
+              <div className="mt-4 space-y-3 lg:mt-5 lg:grid lg:max-w-[1100px] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-3 lg:space-y-0">
+                <HeroActions className="lg:h-full lg:max-w-none" />
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
