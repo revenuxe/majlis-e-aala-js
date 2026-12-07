@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, useState, type ReactNode } from "react";
 import { PlanProvider } from "@/lib/plan-store";
 import { NavigationLoader } from "@/components/NavigationLoader";
+import { CallConversionTracking } from "@/components/CallConversionTracking";
 import { Toaster } from "@/components/ui/sonner";
 import type { PublicCatalog } from "@/lib/public-catalog";
 
@@ -34,6 +35,7 @@ export function Providers({
         <NavigationLoader />
       </Suspense>
       <Toaster />
+      <CallConversionTracking />
     </QueryClientProvider>
   );
 }

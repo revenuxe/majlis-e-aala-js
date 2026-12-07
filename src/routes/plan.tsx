@@ -20,6 +20,7 @@ import { inr, packageSupportsOccasion, packageTotalFor } from "@/lib/data";
 import { recommendedTrays, usePlan } from "@/lib/plan-store";
 import { supabase } from "@/integrations/supabase/client";
 import { BookingAuth } from "@/components/BookingAuth";
+import { reportLeadConversion } from "@/lib/google-ads";
 import { BrandMark } from "@/components/Brand";
 import {
   Button,
@@ -214,6 +215,7 @@ export default function PlanFlow() {
     }
 
     const reference = data[0].booking_reference as string;
+    reportLeadConversion(reference);
     if (customer) {
       const profile: SavedCustomerProfile = { contact: plan.contact, venue: plan.venue };
       try {
