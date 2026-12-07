@@ -326,36 +326,38 @@ export default function PlanFlow() {
         {step === 7 && <StepReview />}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 backdrop-blur-md">
-        <div className="mx-auto max-w-[1280px]">
-          {helperText && (
-            <p className="mb-3 text-center text-[13px] text-muted-foreground">{helperText}</p>
-          )}
-          {submitError && (
-            <p role="alert" className="mb-3 text-center text-[13px] text-destructive">
-              {submitError}
-            </p>
-          )}
-          {step === 7 && (
-            <p className="mb-3 text-center text-[13px] text-muted-foreground">
-              This sends an enquiry. Our team will confirm availability, the menu and your final
-              quote.
-            </p>
-          )}
-          <Button
-            size="lg"
-            full
-            disabled={!canContinue || submitting}
-            onClick={() => {
-              if (step === 7) {
-                void submitBooking();
-              } else next();
-            }}
-          >
-            {submitting ? "Submitting booking..." : primaryLabel}
-          </Button>
+      {step !== 6 && (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 backdrop-blur-md">
+          <div className="mx-auto max-w-[1280px]">
+            {helperText && (
+              <p className="mb-3 text-center text-[13px] text-muted-foreground">{helperText}</p>
+            )}
+            {submitError && (
+              <p role="alert" className="mb-3 text-center text-[13px] text-destructive">
+                {submitError}
+              </p>
+            )}
+            {step === 7 && (
+              <p className="mb-3 text-center text-[13px] text-muted-foreground">
+                This sends an enquiry. Our team will confirm availability, the menu and your final
+                quote.
+              </p>
+            )}
+            <Button
+              size="lg"
+              full
+              disabled={!canContinue || submitting}
+              onClick={() => {
+                if (step === 7) {
+                  void submitBooking();
+                } else next();
+              }}
+            >
+              {submitting ? "Submitting booking..." : primaryLabel}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
