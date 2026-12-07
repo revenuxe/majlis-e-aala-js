@@ -44,6 +44,10 @@ const terms = [
 ];
 const privacy = [
   [
+    "Google Ads measurement",
+    "We use the Google tag to measure advertising performance and understand visits from Google Ads. Google may process page URLs, ad-click identifiers, device and browser information, and cookies under its own privacy policy. This integration does not attach the contents of booking forms, names, email addresses or phone numbers to tracking events. You can manage cookies through your browser and advertising preferences through Google My Ad Center.",
+  ],
+  [
     "Scope and privacy contact",
     "This policy covers information handled through the Majlise Aala website, accounts, catering bookings and related customer communications. For questions, access, corrections, deletion or a privacy complaint, contact majliseaala@gmail.com or +91 98862 85028 and identify your request as a privacy matter. We may ask for proportionate verification to avoid disclosing information to the wrong person.",
   ],

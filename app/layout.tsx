@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Providers } from "./providers";
 import { siteUrl } from "@/lib/site-url";
 import { getPublicCatalog } from "@/lib/public-catalog";
+import { GoogleAdsTag } from "@/components/GoogleAdsTag";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en-IN">
       <body>
+        <GoogleAdsTag />
         <Providers initialCatalog={initialCatalog}>{children}</Providers>
       </body>
     </html>
