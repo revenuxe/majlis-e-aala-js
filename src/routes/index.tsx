@@ -146,8 +146,12 @@ function HeroTitle({ title }: { title: string }) {
   if (!title.endsWith(protectedPhrase)) return title;
   return (
     <>
-      {title.slice(0, -protectedPhrase.length)}
-      <span className="lg:whitespace-nowrap">{protectedPhrase}</span>
+      <span className="block whitespace-nowrap sm:inline sm:whitespace-normal">
+        {title.slice(0, -protectedPhrase.length).trimEnd()}
+      </span>{" "}
+      <span className="block whitespace-nowrap sm:inline sm:whitespace-normal lg:whitespace-nowrap">
+        {protectedPhrase}
+      </span>
     </>
   );
 }
@@ -253,7 +257,7 @@ function Hero() {
     <section className="mx-auto max-w-[1280px] px-4 pt-4 sm:px-8 sm:pt-6">
       <div className="relative overflow-hidden rounded-[22px] bg-soft-black sm:rounded-[28px]">
         {/* Slides */}
-        <div className="relative h-[440px] sm:h-[520px] lg:h-[600px]">
+        <div className="relative h-[400px] sm:h-[520px] lg:h-[600px]">
           {slides.map((s, i) => (
             <div
               key={s.title}
@@ -286,49 +290,52 @@ function Hero() {
                   )}
                 />
               </picture>
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(12,12,11,0.95)] via-[rgba(12,12,11,0.60)] to-[rgba(12,12,11,0.25)]" />
+              <div className="pointer-events-none absolute inset-0 bg-black/20 sm:bg-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(12,12,11,0.97)] via-[rgba(12,12,11,0.70)] to-[rgba(12,12,11,0.35)]" />
             </div>
           ))}
 
           {/* Minimal editorial copy */}
           <div className="absolute inset-x-0 bottom-0 p-5 sm:p-9 lg:p-12">
-            <div className="max-w-xl">
+            <div className="max-w-xl lg:max-w-[900px]">
               <span className="eyebrow block" style={{ color: "var(--gold)" }}>
                 Majlise Aala Catering
               </span>
-              <h1 className="mt-3 max-w-[360px] text-balance font-display text-[32px] leading-[1.06] text-white sm:max-w-xl sm:text-[54px] lg:max-w-[840px] lg:text-[64px] lg:[text-wrap:wrap]">
+              <h1 className="mt-3 font-display text-[clamp(22px,6.5vw,32px)] leading-[1.12] text-white sm:max-w-xl sm:text-balance sm:text-[54px] sm:leading-[1.06] lg:max-w-[840px] lg:text-[64px] lg:[text-wrap:wrap]">
                 <HeroTitle title={slides[index]?.title ?? "Halal Catering in Bangalore"} />
               </h1>
-              <Link
-                href="/packages"
-                className="mt-5 inline-flex min-h-12 w-full max-w-md items-center justify-center gap-3 rounded-xl bg-white px-5 text-[15px] font-semibold text-primary transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              >
-                View Catering Packages <ArrowRight className="h-4 w-4" />
-              </Link>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const query = searchQuery.trim();
-                  router.push(query ? `/packages?q=${encodeURIComponent(query)}` : "/packages");
-                }}
-                className="mt-3 flex max-w-md items-center gap-3 rounded-[14px] bg-white px-4 py-3 text-foreground shadow-lg transition-shadow focus-within:shadow-[0_0_0_3px_rgba(202,164,93,0.6),0_12px_24px_rgba(0,0,0,0.2)]"
-              >
-                <Search className="h-4 w-4 text-gold" />
-                <input
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  aria-label="Search catering packages"
-                  placeholder="Or search Nikah, Walima, Aqiqah..."
-                  className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
-                />
-                <button
-                  type="submit"
-                  aria-label="Search packages"
-                  className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+              <div className="mt-3 lg:mt-5 lg:grid lg:max-w-[840px] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-4">
+                <Link
+                  href="/packages"
+                  className="hidden min-h-12 w-full items-center justify-center gap-3 rounded-[14px] bg-white px-5 text-[15px] font-semibold text-primary transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:inline-flex"
                 >
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </form>
+                  View Catering Packages <ArrowRight className="h-4 w-4" />
+                </Link>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const query = searchQuery.trim();
+                    router.push(query ? `/packages?q=${encodeURIComponent(query)}` : "/packages");
+                  }}
+                  className="flex min-w-0 max-w-md items-center gap-3 rounded-[14px] bg-white px-4 py-3 text-foreground shadow-lg transition-shadow focus-within:shadow-[0_0_0_3px_rgba(202,164,93,0.6),0_12px_24px_rgba(0,0,0,0.2)] lg:max-w-none"
+                >
+                  <Search className="h-4 w-4 text-gold" />
+                  <input
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    aria-label="Search catering packages"
+                    placeholder="Or search Nikah, Walima, Aqiqah..."
+                    className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Search packages"
+                    className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
 

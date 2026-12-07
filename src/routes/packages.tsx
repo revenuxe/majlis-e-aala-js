@@ -227,61 +227,76 @@ export default function PackagesPage() {
         </button>
         <SectionHeader
           eyebrow={occasion.name}
-          title={`How many guests for the ${occasion.name}?`}
-          subtitle="We’ll calculate the package estimate for your exact guest count."
+          title={`Plan your ${occasion.name}`}
+          subtitle="Choose your event date and guest count to explore matching packages."
         />
         <div className="mt-7 rounded-[20px] border border-border bg-card p-5 shadow-card">
-          <p className="eyebrow">Guest count</p>
-          <div className="mt-3 grid h-[70px] grid-cols-[64px_minmax(0,1fr)_64px] items-center rounded-[16px] border border-border bg-card">
-            <button
-              type="button"
-              aria-label="Decrease guest count"
-              onClick={() => update({ guests: Math.max(10, plan.guests - 25) })}
-              className="press h-full text-[26px] text-muted-foreground"
-            >
-              −
-            </button>
-            <label className="flex min-w-0 items-center justify-center gap-1 text-[17px] font-semibold">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={10}
-                value={plan.guests || ""}
-                onChange={(event) => {
-                  const value = Number.parseInt(event.target.value, 10);
-                  update({ guests: Number.isNaN(value) ? 0 : Math.max(0, value) });
-                }}
-                onBlur={() => update({ guests: Math.max(10, plan.guests || 25) })}
-                className="w-20 bg-transparent text-center text-[17px] font-semibold outline-none"
-                aria-label="Guest count"
-              />
-              <span>Guests</span>
-            </label>
-            <button
-              type="button"
-              aria-label="Increase guest count"
-              onClick={() => update({ guests: plan.guests + 25 })}
-              className="press h-full text-[26px] text-muted-foreground"
-            >
-              +
-            </button>
-          </div>
-          <div className="mt-4 grid grid-cols-5 gap-2">
-            {[50, 100, 200, 300, 500].map((count) => (
+          <label className="block" htmlFor="package-event-date">
+            <span className="eyebrow">Event date</span>
+            <input
+              id="package-event-date"
+              type="date"
+              value={plan.date}
+              onChange={(event) => update({ date: event.target.value })}
+              className="mt-3 h-14 w-full min-w-0 rounded-[16px] border border-border bg-card px-4 text-[16px] outline-none focus:border-gold"
+            />
+          </label>
+          <p className="mt-2 text-[12px] text-muted-foreground">
+            Not decided yet? You can add the date when booking.
+          </p>
+          <div className="mt-6 border-t border-border pt-6">
+            <p className="eyebrow">Guest count</p>
+            <div className="mt-3 grid h-[70px] grid-cols-[64px_minmax(0,1fr)_64px] items-center rounded-[16px] border border-border bg-card">
               <button
-                key={count}
                 type="button"
-                onClick={() => update({ guests: count })}
-                className={cx(
-                  "press h-11 rounded-[11px] border text-[13px] font-semibold transition-colors",
-                  plan.guests === count
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-surface text-foreground hover:border-gold",
-                )}
+                aria-label="Decrease guest count"
+                onClick={() => update({ guests: Math.max(10, plan.guests - 25) })}
+                className="press h-full text-[26px] text-muted-foreground"
               >
-                {count}
+                −
               </button>
-            ))}
+              <label className="flex min-w-0 items-center justify-center gap-1 text-[17px] font-semibold">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={10}
+                  value={plan.guests || ""}
+                  onChange={(event) => {
+                    const value = Number.parseInt(event.target.value, 10);
+                    update({ guests: Number.isNaN(value) ? 0 : Math.max(0, value) });
+                  }}
+                  onBlur={() => update({ guests: Math.max(10, plan.guests || 25) })}
+                  className="w-20 bg-transparent text-center text-[17px] font-semibold outline-none"
+                  aria-label="Guest count"
+                />
+                <span>Guests</span>
+              </label>
+              <button
+                type="button"
+                aria-label="Increase guest count"
+                onClick={() => update({ guests: plan.guests + 25 })}
+                className="press h-full text-[26px] text-muted-foreground"
+              >
+                +
+              </button>
+            </div>
+            <div className="mt-4 grid grid-cols-5 gap-2">
+              {[50, 100, 200, 300, 500].map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => update({ guests: count })}
+                  className={cx(
+                    "press h-11 rounded-[11px] border text-[13px] font-semibold transition-colors",
+                    plan.guests === count
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-surface text-foreground hover:border-gold",
+                  )}
+                >
+                  {count}
+                </button>
+              ))}
+            </div>
           </div>
           <Button
             size="lg"

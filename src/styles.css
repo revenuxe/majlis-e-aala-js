@@ -49,7 +49,7 @@
   --color-warning: var(--warning);
   --color-muted-text: var(--muted-text);
 
-  --shadow-card: 0 4px 20px rgba(17, 17, 17, 0.05);
+  --shadow-card: 0 2px 5px rgba(55, 42, 25, 0.04), 0 10px 28px rgba(55, 42, 25, 0.09);
   --shadow-float: 0 10px 34px rgba(17, 17, 17, 0.1);
 }
 
@@ -72,8 +72,8 @@
   --accent-foreground: oklch(0.1776 0 89.88);
   --destructive: oklch(0.549 0.1485 27.98); /* #B8473D */
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.917 0.0145 84.58); /* #E8E3D9 */
-  --input: oklch(0.917 0.0145 84.58);
+  --border: oklch(0.867 0.018 84.58);
+  --input: oklch(0.867 0.018 84.58);
   --ring: oklch(0.7006 0.082 82.29);
 
   --gold: oklch(0.7006 0.082 82.29); /* #B89A62 */
